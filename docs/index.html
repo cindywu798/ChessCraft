@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChessCraft — Warm Wooden Chess Academy for iPad &amp; iOS</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+      background: #F6F1E7;
+      color: #241A14;
+      line-height: 1.65;
+    }
+    .serif { font-family: Georgia, "New York", serif; }
+    .container { max-width: 900px; margin: 0 auto; padding: 40px 22px 72px; }
+    .hero {
+      background: linear-gradient(135deg, #3D2619, #613E28);
+      color: #FFFDF9;
+      border-radius: 26px;
+      padding: 36px 32px;
+      border: 1.5px solid rgba(196,149,64,0.5);
+      box-shadow: 0 14px 32px rgba(61,38,25,0.22);
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      flex-wrap: wrap;
+    }
+    .hero img {
+      width: 112px;
+      height: 112px;
+      border-radius: 24px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.35);
+      border: 1.5px solid rgba(245,233,206,0.45);
+    }
+    .hero h1 { font-size: 34px; margin-bottom: 6px; }
+    .hero p { color: #F5E9CE; font-size: 16px; max-width: 560px; }
+    .cta-row { display: flex; gap: 12px; margin-top: 18px; flex-wrap: wrap; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 11px 20px; border-radius: 13px; text-decoration: none;
+      font-weight: 700; font-size: 14.5px;
+    }
+    .btn-brass { background: #F5E9CE; color: #3D2619; }
+    .btn-ghost { background: rgba(255,255,255,0.12); color: #FFFDF9; border: 1px solid rgba(245,233,206,0.4); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+      margin-top: 26px;
+    }
+    .card {
+      background: #FEFDF9;
+      border: 1px solid #E3D8C6;
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 4px 14px rgba(61,38,25,0.06);
+    }
+    .card h2 { font-size: 18px; margin-bottom: 6px; color: #3D2619; }
+    .card p { font-size: 14px; color: #6B5A4C; }
+    footer {
+      margin-top: 40px;
+      text-align: center;
+      font-size: 13.5px;
+      color: #6B5A4C;
+    }
+    footer a { color: #3D2619; font-weight: 600; text-decoration: none; margin: 0 10px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="hero">
+      <img src="appicon.png" alt="ChessCraft App Icon" />
+      <div style="flex:1; min-width: 240px;">
+        <h1 class="serif">ChessCraft</h1>
+        <p>Master chess move by move on a warm handcrafted wooden board — built for iPad &amp; iPhone with 30 interactive lessons, 36 FIDE-verified puzzles, 8 classic openings, and live Coach Arthur AI sparring.</p>
+        <div class="cta-row">
+          <a class="btn btn-brass" href="preview.html">Play Interactive WebPreview &rarr;</a>
+          <a class="btn btn-ghost" href="support.html">Support</a>
+          <a class="btn btn-ghost" href="privacy.html">Privacy Policy</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2 class="serif">30 Guided Lessons</h2>
+        <p>6 structured chapters from Meet the Pieces and Castling to Forks, Pins, Opening Mastery, and Winning Endgames — all with visual coaching arrows.</p>
+      </div>
+      <div class="card">
+        <h2 class="serif">36 Tactical Puzzles</h2>
+        <p>Mate in 1, Mate in 2, Forks, Pins &amp; Skewers, Discovered Attacks, and Endgame Tactics with Daily Puzzle, Elo tracking, and 2-stage hints.</p>
+      </div>
+      <div class="card">
+        <h2 class="serif">8 Classic Openings</h2>
+        <p>Study the Italian, London, Queen's Gambit, Ruy Lopez, Sicilian, French, Caro-Kann, and King's Indian in Guided Study or Memory Drill mode.</p>
+      </div>
+      <div class="card">
+        <h2 class="serif">Coach AI Sparring</h2>
+        <p>Challenge 4 graded AI bots (650 to 1750 Elo) or practice endgame checkmates with live Coach Arthur hints, evaluation bar, and SAN notation.</p>
+      </div>
+    </div>
+
+    <footer>
+      <a href="preview.html">WebPreview</a>
+      <a href="support.html">Support</a>
+      <a href="privacy.html">Privacy Policy</a>
+      <a href="https://github.com/cindywu798/ChessCraft">GitHub</a>
+    </footer>
+  </div>
+</body>
+</html>
