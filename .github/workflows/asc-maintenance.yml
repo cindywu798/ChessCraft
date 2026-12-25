@@ -1,0 +1,163 @@
+name: ASC Maintenance (Xcode Cloud & TestFlight Status)
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'Maintenance action to run'
+        required: true
+        default: 'check-review'
+        type: choice
+        options:
+          - check-review
+          - disable-xcode-cloud
+          - check-xcode-cloud
+          - list-builds
+          - fix-testflight
+      bundle_id:
+        description: 'Target Bundle ID under account'
+        required: false
+        default: 'com.cindy.ChessCraft'
+        type: string
+      submission_id:
+        description: 'Optional Review Submission UUID (used with check-review)'
+        required: false
+        default: ''
+        type: string
+
+jobs:
+  asc-maintenance:
+    name: Run App Store Connect API Maintenance
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Stage App Store Connect API Key
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+        run: |
+          mkdir -p "$HOME/.appstoreconnect/private_keys"
+          KEY_PATH="$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
+          printf '%s\n' "$ASC_API_KEY_P8" > "$KEY_PATH"
+          chmod 600 "$KEY_PATH"
+          echo "ASC_KEY_PATH=$KEY_PATH" >> "$GITHUB_ENV"
+
+      - name: Run Maintenance Action
+        env:
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+        run: |
+          TARGET_BUNDLE="${{ inputs.bundle_id }}"
+          if [ "${{ inputs.action }}" = "fix-testflight" ]; then
+            python3 - "$TARGET_BUNDLE" <<'PY'
+          import json, sys, urllib.parse
+          sys.path.insert(0, "scripts")
+          import asc_helper as asc
+
+          bundle_id = sys.argv[1]
+          app = asc.find_app(bundle_id)
+          assert app, f"App not found for {bundle_id}"
+          app_id = app["id"]
+          print(f"=== App: {app['attributes'].get('name')} ({bundle_id}, id={app_id}) ===")
+
+          # 1. Inspect Builds & buildBetaDetails
+          q = urllib.parse.urlencode({"filter[app]": app_id, "sort": "-uploadedDate", "limit": "5", "include": "buildBetaDetail"})
+          bres = asc.api_request("GET", f"/v1/builds?{q}")
+          inc = {i["id"]: i for i in bres.get("included", [])}
+          latest_build_id = None
+          for b in bres.get("data", []):
+              ba = b["attributes"]
+              det_rel = b.get("relationships", {}).get("buildBetaDetail", {}).get("data")
+              det = inc.get(det_rel["id"], {}).get("attributes", {}) if det_rel else {}
+              print(f"Build {ba.get('version')} (id={b['id']}): processing={ba.get('processingState')} expired={ba.get('expired')} usesNonExemptEnc={ba.get('usesNonExemptEncryption')} internalState={det.get('internalBuildState')} externalState={det.get('externalBuildState')} autoNotify={det.get('autoNotifyEnabled')}")
+              if latest_build_id is None and ba.get("processingState") == "VALID":
+                  latest_build_id = b["id"]
+                  # Ensure usesNonExemptEncryption is explicitly False if missing
+                  if ba.get("usesNonExemptEncryption") is None:
+                      try:
+                          asc.api_request("PATCH", f"/v1/builds/{b['id']}", {"data": {"type": "builds", "id": b["id"], "attributes": {"usesNonExemptEncryption": False}}})
+                          print(f"  -> Patched Build {ba.get('version')} usesNonExemptEncryption=False")
+                      except Exception as e:
+                          print(f"  -> Patch encryption skipped: {e}")
+
+          # 2. Inspect Beta Groups on this app AND compare with TreehouseEscape
+          groups = asc.api_request("GET", f"/v1/apps/{app_id}/betaGroups").get("data", [])
+          internal_group = None
+          for g in groups:
+              ga = g["attributes"]
+              testers = asc.api_request("GET", f"/v1/betaGroups/{g['id']}/betaTesters").get("data", [])
+              gbuilds = asc.api_request("GET", f"/v1/betaGroups/{g['id']}/builds").get("data", [])
+              print(f"Group '{ga.get('name')}' (id={g['id']}): internal={ga.get('isInternalGroup')} allBuilds={ga.get('hasAccessToAllBuilds')} testers={[t['attributes'].get('email') for t in testers]} builds={[x['attributes'].get('version') for x in gbuilds]}")
+              if ga.get("isInternalGroup") and internal_group is None:
+                  internal_group = (g, testers, gbuilds)
+
+          # Also inspect all team users & all betaTesters
+          users = asc.api_request("GET", "/v1/users").get("data", [])
+          print("Team users:", [(u["id"], u["attributes"].get("username"), u["attributes"].get("roles")) for u in users])
+          all_bt = asc.api_request("GET", "/v1/betaTesters?limit=50").get("data", [])
+          print("Existing global betaTesters:", [(t["id"], t["attributes"].get("email"), t["attributes"].get("inviteType"), t["attributes"].get("state")) for t in all_bt])
+
+          # Compare with TreehouseEscape groups
+          th_app = asc.find_app("com.cindy.TreehouseEscape")
+          if th_app:
+              th_groups = asc.api_request("GET", f"/v1/apps/{th_app['id']}/betaGroups").get("data", [])
+              for g in th_groups:
+                  ga = g["attributes"]
+                  testers = asc.api_request("GET", f"/v1/betaGroups/{g['id']}/betaTesters").get("data", [])
+                  print(f"[Ref TreehouseEscape] Group '{ga.get('name')}' internal={ga.get('isInternalGroup')} allBuilds={ga.get('hasAccessToAllBuilds')} testers={[t['attributes'].get('email') for t in testers]}")
+
+          # 3. Auto-fix: ensure internal group hasAccessToAllBuilds=True, link existing global betaTesters matching team users, attach latest build, and send beta notification!
+          if internal_group:
+              g, cur_testers, cur_builds = internal_group
+              gid = g["id"]
+              ga = g["attributes"]
+              if not ga.get("hasAccessToAllBuilds"):
+                  try:
+                      asc.api_request("PATCH", f"/v1/betaGroups/{gid}", {"data": {"type": "betaGroups", "id": gid, "attributes": {"hasAccessToAllBuilds": True}}})
+                      print(f"  -> Patched group {gid} hasAccessToAllBuilds=True")
+                  except Exception as e:
+                      print(f"  -> Patch group failed: {e}")
+
+              cur_emails = {(t["attributes"].get("email") or "").lower() for t in cur_testers}
+              bt_by_email = {(t["attributes"].get("email") or "").lower(): t["id"] for t in all_bt if t["attributes"].get("email")}
+              to_link = []
+              for u in users:
+                  em = (u["attributes"].get("username") or "").strip().lower()
+                  if em and em not in cur_emails and em in bt_by_email:
+                      to_link.append({"type": "betaTesters", "id": bt_by_email[em]})
+              if to_link:
+                  try:
+                      asc.api_request("POST", f"/v1/betaGroups/{gid}/relationships/betaTesters", {"data": to_link})
+                      print(f"  -> Linked existing betaTesters to group {gid}: {to_link}")
+                  except Exception as e:
+                      print(f"  -> Linking existing betaTesters failed: {e}")
+
+              # Also try linking latest build explicitly if not already present and not allBuilds
+              cur_b_ids = {b["id"] for b in cur_builds}
+              if latest_build_id and latest_build_id not in cur_b_ids:
+                  try:
+                      asc.api_request("POST", f"/v1/betaGroups/{gid}/relationships/builds", {"data": [{"type": "builds", "id": latest_build_id}]})
+                      print(f"  -> Explicitly attached build {latest_build_id} to group {gid}")
+                  except Exception as e:
+                      print(f"  -> Attach build to group note: {e}")
+
+          # 4. Trigger buildBetaNotifications for latest VALID build so TestFlight pushes immediately!
+          if latest_build_id:
+              try:
+                  notif = asc.api_request("POST", "/v1/buildBetaNotifications", {"data": {"type": "buildBetaNotifications", "relationships": {"build": {"data": {"type": "builds", "id": latest_build_id}}}}})
+                  print(f"  -> Triggered buildBetaNotification for build {latest_build_id}: {notif.get('data',{}).get('id')}")
+              except Exception as e:
+                  print(f"  -> buildBetaNotification note: {e}")
+          PY
+          elif [ "${{ inputs.action }}" = "check-review" ]; then
+            python3 scripts/asc_helper.py check-review "$TARGET_BUNDLE" "${{ inputs.submission_id }}"
+            python3 scripts/asc_helper.py list-builds "$TARGET_BUNDLE"
+          else
+            python3 scripts/asc_helper.py "${{ inputs.action }}" "$TARGET_BUNDLE"
+            if [ "${{ inputs.action }}" != "list-builds" ]; then
+              python3 scripts/asc_helper.py list-builds "$TARGET_BUNDLE"
+            fi
+          fi

@@ -1,0 +1,1792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ChessCraft — Interactive iPad Woodcraft Chess Academy</title>
+<style>
+  :root {
+    --parchment: #F6F1E7;
+    --card: #FEFDF9;
+    --card-elev: #FBF7F0;
+    --divider: #E3D8C6;
+    --ink: #241A14;
+    --umber: #6B5A4C;
+    --walnut-dark: #3D2619;
+    --walnut-med: #613E28;
+    --brass: #C49540;
+    --brass-soft: #F5E9CE;
+    --emerald: #2B7A58;
+    --emerald-soft: #E4F4EC;
+    --crimson: #C94238;
+    --crimson-soft: #FBE7E5;
+    --sq-light: #F0DAB7;
+    --sq-dark: #B58662;
+    --board-frame: #472C1C;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    background: var(--parchment);
+    color: var(--ink);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  .serif { font-family: Georgia, "New York", "Times New Roman", serif; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+  /* App Shell */
+  .shell { display: flex; min-height: 100vh; }
+  .sidebar {
+    width: 228px;
+    flex-shrink: 0;
+    background: linear-gradient(180deg, var(--walnut-dark) 0%, #2F1D13 100%);
+    color: var(--brass-soft);
+    display: flex;
+    flex-direction: column;
+    padding: 20px 12px;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+  }
+  .brand { display: flex; align-items: center; gap: 11px; padding: 2px 8px 22px; }
+  .brand-icon {
+    width: 42px; height: 42px; border-radius: 11px;
+    background: var(--brass-soft); display: grid; place-items: center; flex-shrink: 0;
+  }
+  .brand-title { font-size: 20px; font-weight: 700; color: #fff; line-height: 1.1; }
+  .brand-sub { font-size: 9px; font-weight: 700; letter-spacing: 1.3px; opacity: 0.78; margin-top: 2px; }
+
+  .nav-list { display: flex; flex-direction: column; gap: 6px; }
+  .nav-btn {
+    border: none; background: transparent; color: rgba(245,233,206,0.92);
+    display: flex; align-items: center; gap: 12px; text-align: left;
+    padding: 11px 13px; border-radius: 13px; cursor: pointer; transition: 0.15s;
+  }
+  .nav-btn:hover { background: rgba(255,255,255,0.08); }
+  .nav-btn.active { background: var(--brass-soft); color: var(--walnut-dark); }
+  .nav-btn .n-ico { font-size: 18px; width: 24px; text-align: center; }
+  .nav-btn .n-title { font-size: 14.5px; font-weight: 700; display: block; }
+  .nav-btn .n-sub { font-size: 11px; opacity: 0.72; display: block; }
+
+  .sidebar-rank {
+    margin-top: auto;
+    padding: 12px;
+    border-radius: 12px;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(196,149,64,0.32);
+    font-size: 12px;
+  }
+  .sidebar-rank .rk-name { font-weight: 700; color: #fff; display: flex; align-items: center; gap: 6px; }
+  .sidebar-rank .rk-meta { display: flex; justify-content: space-between; margin-top: 6px; font-size: 11px; opacity: 0.85; }
+
+  .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+  /* Common header & cards */
+  .topbar {
+    background: var(--card-elev);
+    border-bottom: 1px solid var(--divider);
+    padding: 14px 24px;
+    display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  }
+  .topbar h1 { margin: 0; font-size: 22px; }
+  .topbar .sub { font-size: 12.5px; color: var(--umber); margin-top: 2px; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--divider);
+    border-radius: 18px;
+    padding: 16px;
+    box-shadow: 0 4px 14px rgba(61,38,25,0.06);
+  }
+  .hero {
+    background: linear-gradient(135deg, var(--walnut-dark), var(--walnut-med));
+    border: 1.5px solid rgba(196,149,64,0.48);
+    border-radius: 22px;
+    padding: 24px;
+    color: #fff;
+    box-shadow: 0 8px 22px rgba(61,38,25,0.18);
+  }
+  .progress-track { height: 8px; border-radius: 99px; background: rgba(255,255,255,0.2); overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 99px; background: var(--brass); transition: width 0.3s; }
+  .progress-track-light { height: 7px; border-radius: 99px; background: var(--divider); overflow: hidden; }
+  .progress-fill-emerald { height: 100%; border-radius: 99px; background: var(--emerald); transition: width 0.3s; }
+
+  .btn {
+    border: 1.2px solid var(--divider);
+    background: var(--card-elev);
+    color: var(--ink);
+    font-size: 14px; font-weight: 600;
+    padding: 10px 15px; border-radius: 12px;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    transition: transform 0.1s, opacity 0.15s;
+  }
+  .btn:hover { opacity: 0.92; }
+  .btn:active { transform: scale(0.98); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-primary { background: var(--walnut-dark); border-color: var(--walnut-dark); color: #fff; }
+  .btn-emerald { background: var(--emerald); border-color: var(--emerald); color: #fff; }
+  .btn-brass { background: var(--brass-soft); border-color: var(--brass); color: var(--walnut-dark); }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 12px; border-radius: 999px;
+    font-size: 12px; font-weight: 600;
+    background: var(--card); border: 1px solid var(--divider);
+  }
+  .chip {
+    border: 1px solid var(--divider); background: var(--card); color: var(--ink);
+    padding: 7px 13px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; white-space: nowrap;
+  }
+  .chip.active { background: var(--walnut-dark); border-color: var(--walnut-dark); color: #fff; }
+
+  /* Split-view board desk */
+  .desk {
+    display: grid;
+    grid-template-columns: minmax(320px, 560px) minmax(300px, 430px);
+    gap: 24px;
+    padding: 22px 26px;
+    justify-content: center;
+    align-items: start;
+  }
+  .board-wrap {
+    display: flex; flex-direction: column; gap: 10px; align-items: center;
+  }
+  .board-row-with-eval {
+    display: flex; gap: 10px; align-items: stretch; width: 100%; max-width: 560px; justify-content: center;
+  }
+  .eval-bar {
+    width: 26px; border-radius: 8px; overflow: hidden; border: 1px solid var(--divider);
+    display: flex; flex-direction: column; position: relative; flex-shrink: 0;
+  }
+  .eval-black { background: #382B24; transition: height 0.3s; }
+  .eval-white { background: #FAF5EC; transition: height 0.3s; flex: 1; }
+  .eval-label {
+    position: absolute; left: 0; right: 0; text-align: center;
+    font-size: 9px; font-weight: 800; font-family: ui-monospace, monospace;
+  }
+
+  .board-frame {
+    position: relative;
+    width: 100%;
+    max-width: 520px;
+    aspect-ratio: 1 / 1;
+    padding: 11px;
+    border-radius: 16px;
+    background: var(--board-frame);
+    border: 1.5px solid rgba(203,164,90,0.48);
+    box-shadow: 0 12px 28px rgba(0,0,0,0.22);
+    user-select: none;
+  }
+  .board-grid {
+    position: relative;
+    width: 100%; height: 100%;
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    grid-template-rows: repeat(8, 1fr);
+    border-radius: 6px;
+    overflow: hidden;
+    border: 1px solid rgba(203,164,90,0.65);
+  }
+  .sq {
+    position: relative;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+  }
+  .sq.light { background: var(--sq-light); }
+  .sq.dark { background: var(--sq-dark); }
+  .sq.last::after {
+    content: ""; position: absolute; inset: 0; background: rgba(230,184,60,0.36); pointer-events: none;
+  }
+  .sq.selected::after {
+    content: ""; position: absolute; inset: 0; background: rgba(240,194,72,0.58); pointer-events: none;
+  }
+  .sq.hl-target::before {
+    content: ""; position: absolute; inset: 3px; border: 2.5px solid rgba(43,122,88,0.82);
+    background: rgba(43,122,88,0.22); border-radius: 4px; pointer-events: none;
+  }
+  .sq.in-check {
+    background-image: radial-gradient(circle, rgba(210,58,48,0.92) 0%, rgba(210,58,48,0.42) 55%, transparent 78%) !important;
+  }
+  .sq.threat::before {
+    content: ""; position: absolute; inset: 3px; border: 2.5px dashed rgba(201,66,56,0.8); border-radius: 4px; pointer-events: none;
+  }
+  .legal-dot {
+    width: 28%; height: 28%; border-radius: 50%; background: rgba(0,0,0,0.23); z-index: 3; pointer-events: none;
+  }
+  .legal-ring {
+    position: absolute; inset: 7%; border-radius: 50%; border: 4.5px solid rgba(0,0,0,0.26); z-index: 3; pointer-events: none;
+  }
+  .coord-rank {
+    position: absolute; top: 2px; left: 3px; font-size: 10px; font-weight: 800; pointer-events: none; z-index: 2;
+  }
+  .coord-file {
+    position: absolute; bottom: 1px; right: 3px; font-size: 10px; font-weight: 800; pointer-events: none; z-index: 2;
+  }
+  .sq.light .coord-rank, .sq.light .coord-file { color: var(--sq-dark); }
+  .sq.dark .coord-rank, .sq.dark .coord-file { color: var(--sq-light); }
+
+  .piece-svg {
+    width: 88%; height: 88%; z-index: 4; pointer-events: none;
+    transition: transform 0.14s ease;
+  }
+  .sq.selected .piece-svg { transform: scale(1.09) translateY(-3px); }
+
+  .arrows-svg {
+    position: absolute; inset: 0; width: 100%; height: 100%; z-index: 6; pointer-events: none;
+  }
+
+  .promo-overlay {
+    position: absolute; inset: 0; z-index: 12; background: rgba(0,0,0,0.45);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .promo-box {
+    background: var(--card); border-radius: 16px; padding: 18px; text-align: center;
+    box-shadow: 0 10px 26px rgba(0,0,0,0.3);
+  }
+  .promo-choices { display: flex; gap: 10px; margin-top: 10px; }
+  .promo-choice {
+    border: 1px solid var(--divider); background: var(--card-elev); border-radius: 12px;
+    padding: 8px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px;
+    width: 66px; font-size: 11px; font-weight: 700; color: var(--ink);
+  }
+
+  /* Curriculum grids */
+  .container { max-width: 1120px; width: 100%; margin: 0 auto; padding: 24px 26px; display: flex; flex-direction: column; gap: 22px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+
+  .chapter-card {
+    background: var(--card-elev); border: 1.5px solid var(--divider); border-radius: 16px;
+    padding: 14px; cursor: pointer; text-align: left; transition: 0.15s;
+  }
+  .chapter-card.active { background: var(--card); border-color: var(--walnut-dark); box-shadow: 0 6px 16px rgba(61,38,25,0.1); }
+  .lesson-card {
+    background: var(--card); border: 1px solid var(--divider); border-radius: 16px;
+    padding: 14px; cursor: pointer; display: flex; align-items: center; gap: 14px; text-align: left;
+    transition: transform 0.12s, box-shadow 0.12s;
+  }
+  .lesson-card:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(61,38,25,0.09); }
+  .lesson-num {
+    width: 42px; height: 42px; border-radius: 50%; flex-shrink: 0;
+    display: grid; place-items: center; font-weight: 700; font-size: 15px;
+    background: var(--brass-soft); color: var(--walnut-dark);
+  }
+  .lesson-num.done { background: var(--emerald); color: #fff; }
+
+  .banner {
+    padding: 13px 14px; border-radius: 14px; font-size: 14px; line-height: 1.45;
+  }
+  .banner-ok { background: var(--emerald-soft); border: 1px solid rgba(43,122,88,0.32); }
+  .banner-err { background: var(--crimson-soft); border: 1px solid rgba(201,66,56,0.32); }
+  .banner-hint { background: rgba(245,233,206,0.75); border: 1px solid rgba(196,149,64,0.45); }
+
+  .coach-row { display: flex; align-items: flex-start; gap: 11px; }
+  .coach-avatar {
+    width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0;
+    background: linear-gradient(135deg, var(--walnut-med), var(--walnut-dark));
+    border: 2px solid var(--brass); display: grid; place-items: center; font-size: 18px;
+  }
+
+  .player-strip {
+    width: 100%; max-width: 556px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 13px; border-radius: 12px;
+    background: var(--card); border: 1.5px solid var(--divider);
+    font-size: 13.5px; font-weight: 700;
+  }
+  .player-strip.turn { border-color: var(--brass); }
+  .move-log {
+    max-height: 180px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px;
+    font-size: 13px;
+  }
+  .move-row {
+    display: grid; grid-template-columns: 36px 1fr 1fr; padding: 4px 8px; border-radius: 6px;
+  }
+  .move-row:nth-child(even) { background: var(--card-elev); }
+
+  .strip-scroll {
+    display: flex; gap: 8px; overflow-x: auto; padding: 10px 24px;
+    background: var(--card-elev); border-bottom: 1px solid var(--divider);
+  }
+  .panel-stack { display: flex; flex-direction: column; gap: 14px; }
+
+  @media (max-width: 900px) {
+    .shell { flex-direction: column; }
+    .sidebar {
+      width: 100%; height: auto; position: sticky; top: 0; z-index: 20;
+      flex-direction: row; align-items: center; padding: 10px 12px; overflow-x: auto;
+    }
+    .brand { padding: 0 12px 0 0; }
+    .brand-sub, .sidebar-rank, .nav-btn .n-sub { display: none; }
+    .nav-list { flex-direction: row; }
+    .desk { grid-template-columns: 1fr; padding: 16px; }
+    .grid-3 { grid-template-columns: repeat(2, 1fr); }
+    .grid-4 { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 580px) {
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="shell" id="app"></div>
+
+<script>
+const CURRICULUM = {"lessons": [{"id": "L01", "number": 1, "chapter": "pieces", "title": "The Rook: Straight-Line Power", "subtitle": "Files, ranks, and open highways", "durationMinutes": 3, "orientation": "white", "intro": "The Rook glides any number of open squares vertically along files or horizontally along ranks. Worth 5 points, Rooks dominate once files open up.", "keyPrinciple": "Place Rooks on open files and active ranks where no friendly pawns block their sightlines.", "steps": [{"id": "L01-1", "fen": "4k3/8/8/4p3/8/8/8/4R1K1 w - - 0 1", "prompt": "Your Rook on e1 lines up with an undefended Black pawn on e5. Slide straight up the e-file to capture it!", "expectedMoves": ["e1e5"], "hint": "Tap the Rook on e1 and slide straight up to e5.", "successMessage": "Clean strike! Capturing on e5 also delivers Check to the Black King on e8 down the open file.", "arrows": [["e1", "e5", "coachGreen"]], "highlights": ["e5"]}, {"id": "L01-2", "fen": "6k1/8/8/r3R3/8/8/8/6K1 w - - 0 1", "prompt": "Rooks sweep horizontally too. Capture the Black Rook across the 5th rank!", "expectedMoves": ["e5a5"], "hint": "Slide your Rook straight left from e5 to a5.", "successMessage": "Well played! An unobstructed Rook crosses the entire width of the board in one move.", "arrows": [["e5", "a5", "coachGreen"]], "highlights": ["a5"]}]}, {"id": "L02", "number": 2, "chapter": "pieces", "title": "The Bishop: Diagonal Slicer", "subtitle": "Color-bound long-range precision", "durationMinutes": 3, "orientation": "white", "intro": "A Bishop slides diagonally as far as its path stays clear. Each Bishop stays on its starting color for the whole game — one light-squared, one dark-squared.", "keyPrinciple": "Open long diagonals turn Bishops into board-spanning snipers.", "steps": [{"id": "L02-1", "fen": "6k1/8/5n2/8/8/2B5/8/6K1 w - - 0 1", "prompt": "Your dark-squared Bishop on c3 lines up with the Black Knight on f6. Slice up the diagonal to capture it!", "expectedMoves": ["c3f6"], "hint": "Move the Bishop diagonally from c3 to f6.", "successMessage": "Bullseye! Both c3 and f6 are dark squares — a dark-squared Bishop controls dark diagonals across the board.", "arrows": [["c3", "f6", "coachGreen"]], "highlights": ["f6"]}, {"id": "L02-2", "fen": "6k1/p4ppp/8/8/3p4/8/1B3PPP/6K1 w - - 0 1", "prompt": "Now use your Bishop from b2 to win the central Black pawn on d4.", "expectedMoves": ["b2d4"], "hint": "Slide diagonally up-right from b2 to d4.", "successMessage": "Excellent! Bishops stationed on b2 or g2 control the longest diagonals on the entire board.", "arrows": [["b2", "d4", "coachGreen"]], "highlights": ["d4"]}]}, {"id": "L03", "number": 3, "chapter": "pieces", "title": "The Queen: Ruler of the Board", "subtitle": "Combining Rook and Bishop reach", "durationMinutes": 3, "orientation": "white", "intro": "Worth 9 points, the Queen merges a Rook and a Bishop into one piece. She moves in all 8 straight and diagonal directions.", "keyPrinciple": "Use the Queen's immense reach to attack multiple targets at once, while keeping her safe from lesser pieces.", "steps": [{"id": "L03-1", "fen": "6k1/5ppp/8/8/3Q4/8/5PPP/6K1 w - - 0 1", "prompt": "Use the Queen's straight-line power: glide up the d-file to d8 for an instant checkmate!", "expectedMoves": ["d4d8"], "hint": "Move the Queen straight up from d4 to d8.", "successMessage": "Checkmate! Black's King is trapped behind its own pawns along the 8th rank.", "arrows": [["d4", "d8", "coachGreen"]], "highlights": ["d8"]}, {"id": "L03-2", "fen": "r5k1/5ppp/8/8/4Q3/8/5PPP/6K1 w - - 0 1", "prompt": "Now unleash the Queen's diagonal reach! Capture the undefended Black Rook on a8.", "expectedMoves": ["e4a8"], "hint": "Slide diagonally up-left from e4 all the way to a8.", "successMessage": "Decisive! That single diagonal strike captures a Rook AND delivers checkmate.", "arrows": [["e4", "a8", "coachGreen"]], "highlights": ["a8"]}]}, {"id": "L04", "number": 4, "chapter": "pieces", "title": "The King: Protect the Crown", "subtitle": "One square at a time, never into danger", "durationMinutes": 3, "orientation": "white", "intro": "The King steps one square in any direction, but may never move onto an attacked square. Keep him sheltered early, then activate him in the endgame.", "keyPrinciple": "The King cannot step into check — and two Kings can never stand on adjacent squares.", "steps": [{"id": "L04-1", "fen": "7k/8/8/8/3p4/4K3/8/8 w - - 0 1", "prompt": "An undefended pawn sits right next to your King on d4. Step diagonally to capture it.", "expectedMoves": ["e3d4"], "hint": "Move your King one square diagonally from e3 to d4.", "successMessage": "Well done! Once most pieces are traded, an active King becomes a match-winning force.", "arrows": [["e3", "d4", "coachGreen"]], "highlights": ["d4"]}, {"id": "L04-2", "fen": "4r2k/8/8/8/8/8/5P2/4K3 w - - 0 1", "prompt": "Black's Rook on e8 puts your King in Check! Step off the e-file to f1 behind your pawn shield.", "expectedMoves": ["e1f1"], "hint": "Move your King one square right from e1 to f1.", "successMessage": "Safe! Notice e2 was illegal because the Black Rook controls the entire e-file.", "arrows": [["e8", "e1", "dangerRed"], ["e1", "f1", "coachGreen"]], "highlights": ["f1"]}]}, {"id": "L05", "number": 5, "chapter": "pieces", "title": "The Knight: The L-Shape Leaper", "subtitle": "Jumping obstacles and flipping colors", "durationMinutes": 4, "orientation": "white", "intro": "Knights jump in an L-shape: 2 squares along one axis and 1 square perpendicular. They are the ONLY pieces that leap over others, always switching square colors.", "keyPrinciple": "Keep Knights near the center — a central Knight controls 8 squares, while a corner Knight controls only 2.", "steps": [{"id": "L05-1", "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", "prompt": "Even behind a full row of pawns, your g1 Knight can jump right into the game! Develop it to f3.", "expectedMoves": ["g1f3"], "hint": "Jump from g1 up two squares and left one square to f3.", "successMessage": "Great development! Nf3 leaps cleanly over your pawns and eyes central squares d4 and e5.", "arrows": [["g1", "f3", "coachGreen"]], "highlights": ["f3"]}, {"id": "L05-2", "fen": "6k1/8/3p4/8/4N3/8/8/6K1 w - - 0 1", "prompt": "Leap from e4 in an L-shape to capture the Black pawn on d6.", "expectedMoves": ["e4d6"], "hint": "Jump two squares up and one square left: e4 to d6.", "successMessage": "Precision leap! Notice e4 is a light square and d6 is a dark square — Knights flip colors every single move.", "arrows": [["e4", "d6", "coachGreen"]], "highlights": ["d6"]}]}, {"id": "L06", "number": 6, "chapter": "pieces", "title": "The Pawn: Soul of Chess", "subtitle": "Forward marches and diagonal captures", "durationMinutes": 4, "orientation": "white", "intro": "Pawns march straight forward 1 square (or 2 on their very first move), capture 1 square diagonally forward, and never retreat.", "keyPrinciple": "Pawns are the skeleton of your position — push central pawns early to claim space for your pieces.", "steps": [{"id": "L06-1", "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", "prompt": "Start with chess's most famous first move: push your King's pawn two squares from e2 to e4!", "expectedMoves": ["e2e4"], "hint": "Tap the pawn on e2 and advance it two squares to e4.", "successMessage": "1. e4! This single push stakes a claim in the center and opens diagonals for your Queen and f1 Bishop.", "arrows": [["e2", "e4", "coachGreen"]], "highlights": ["e4"]}, {"id": "L06-2", "fen": "6k1/8/8/3p4/4P3/8/8/6K1 w - - 0 1", "prompt": "Pawns capture one square diagonally forward. Capture Black's d5 pawn with your e4 pawn!", "expectedMoves": ["e4d5"], "hint": "Move your e4 pawn diagonally up-left onto d5.", "successMessage": "Textbook capture! Pawns cannot capture straight ahead — only diagonally.", "arrows": [["e4", "d5", "coachGreen"]], "highlights": ["d5"]}]}, {"id": "L07", "number": 7, "chapter": "specialRules", "title": "Check! Defending the King", "subtitle": "Capture, Block, or Run (C-B-R)", "durationMinutes": 4, "orientation": "white", "intro": "When your King is in Check, you must answer immediately using one of three escapes: Capture the checking piece, Block the attack line, or Run with the King.", "keyPrinciple": "Check C-B-R in order: Capturing often wins a free piece, Blocking keeps your King sheltered, and Running is your fallback.", "steps": [{"id": "L07-1", "fen": "6k1/8/8/8/1b6/8/1R6/4K3 w - - 0 1", "prompt": "CAPTURE: Black's Bishop on b4 checks your King on e1! Capture the attacker right away with your Rook.", "expectedMoves": ["b2b4"], "hint": "Move your Rook on b2 straight up to capture the Bishop on b4.", "successMessage": "Best defense! Capturing the checking piece eliminates the threat and wins a free Bishop.", "arrows": [["b4", "e1", "dangerRed"], ["b2", "b4", "coachGreen"]], "highlights": ["b4"]}, {"id": "L07-2", "fen": "4r1k1/8/8/8/8/8/2B5/4K3 w - - 0 1", "prompt": "BLOCK: Black's Rook on e8 checks your King! You can't capture it, so block the e-file with your Bishop.", "expectedMoves": ["c2e4"], "hint": "Slide your Bishop diagonally from c2 to e4 to shield your King.", "successMessage": "Smart shield! Blocking works against sliding pieces (Queen, Rook, Bishop) — though remember, a Knight check can never be blocked.", "arrows": [["e8", "e1", "dangerRed"], ["c2", "e4", "coachGreen"]], "highlights": ["e4"]}, {"id": "L07-3", "fen": "6k1/8/8/8/8/5n2/8/4K3 w - - 0 1", "prompt": "RUN: A Knight on f3 checks your King! Since Knights jump over blockers and nothing can capture it, move your King safely to f1.", "expectedMoves": ["e1f1", "e1e2", "e1d1", "e1f2"], "hint": "Step your King to any safe adjacent square such as f1.", "successMessage": "Escaped cleanly! Always remember: Knight checks can only be captured or dodged, never blocked.", "arrows": [["f3", "e1", "dangerRed"], ["e1", "f1", "coachGreen"]], "highlights": ["f1"]}]}, {"id": "L08", "number": 8, "chapter": "specialRules", "title": "Checkmate vs. Stalemate", "subtitle": "Winning cleanly without giving away a draw", "durationMinutes": 4, "orientation": "white", "intro": "Checkmate means the enemy King is in Check with ZERO legal moves (you win!). Stalemate means the enemy is NOT in Check yet has ZERO legal moves (an instant Draw!).", "keyPrinciple": "When completely winning, keep giving Checks or leave the enemy King a safe breathing square until you deliver Checkmate.", "steps": [{"id": "L08-1", "fen": "7k/5Q2/5K2/8/8/8/8/8 w - - 0 1", "prompt": "Careful! Moving Qg6 or Qf8 without check? No, Qf8 is check, while Qg6 leaves Black with no moves — Stalemate! Deliver Checkmate on g7 instead.", "expectedMoves": ["f7g7"], "hint": "Move your Queen from f7 to g7, protected by your King on f6.", "successMessage": "Checkmate! Your King guards g7 so Black can't capture the Queen, and h7/g8 are completely covered.", "arrows": [["f7", "g7", "coachGreen"], ["f6", "g7", "tacticGold"]], "highlights": ["g7"]}, {"id": "L08-2", "fen": "k7/2Q5/2K5/8/8/8/8/8 w - - 0 1", "prompt": "Finish the game cleanly! Avoid stalemate and deliver Checkmate in one move.", "expectedMoves": ["c7b7", "c7c8", "c7b8", "c7a7"], "hint": "Slide your Queen to b7 (guarded by your King on c6) for checkmate!", "successMessage": "Clean checkmate! Checking the enemy King guarantees you will never accidentally cause a stalemate.", "arrows": [["c7", "b7", "coachGreen"]], "highlights": ["b7"]}]}, {"id": "L09", "number": 9, "chapter": "specialRules", "title": "Castling to Safety", "subtitle": "The only two-piece move in chess", "durationMinutes": 4, "orientation": "white", "intro": "Castling moves your King 2 squares toward a Rook while the Rook hops over to the other side. Neither piece may have moved before, squares between must be empty, and the King cannot castle out of, through, or into Check.", "keyPrinciple": "Castle early (usually by move 10) to tuck your King behind pawns and activate your Rook simultaneously.", "steps": [{"id": "L09-1", "fen": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4", "prompt": "Your Kingside path between e1 and h1 is completely clear! Move your King two squares right (e1 to g1) to Castle Kingside (O-O).", "expectedMoves": ["e1g1"], "hint": "Tap your King on e1 and tap g1 — the h1 Rook will automatically hop to f1.", "successMessage": "O-O! In a single turn your King is sheltered behind f2-g2-h2 and your Rook enters the center.", "arrows": [["e1", "g1", "coachGreen"]], "highlights": ["g1"]}, {"id": "L09-2", "fen": "r3k2r/pppq1ppp/2npbn2/4p3/4P3/2NPBN2/PPPQ1PPP/R3K2R w KQkq - 6 8", "prompt": "Now practice Queenside Castling (O-O-O)! Move your King two squares left from e1 to c1.", "expectedMoves": ["e1c1"], "hint": "Tap your King on e1 and move two squares left to c1.", "successMessage": "O-O-O! Queenside castling automatically lands your Rook on the central d1 file, immediately aiming at Black's Queen.", "arrows": [["e1", "c1", "coachGreen"]], "highlights": ["c1"]}]}, {"id": "L10", "number": 10, "chapter": "specialRules", "title": "En Passant Capture", "subtitle": "Catching a passing pawn in flight", "durationMinutes": 4, "orientation": "white", "intro": "When an enemy pawn uses its two-square initial leap to land directly beside your pawn on the 5th rank, you may capture it on the very next turn as if it had moved only one square.", "keyPrinciple": "En passant ('in passing') is available ONLY on the immediate next move — wait one turn and the chance disappears!", "steps": [{"id": "L10-1", "fen": "rnbqkbnr/ppp1p1pp/8/3pPp2/8/8/PPPP1PPP/RNBQKBNR w KQkq f6 0 3", "prompt": "Black just pushed f7–f5 right past your e5 pawn! Capture it en passant by moving your e5 pawn diagonally onto f6.", "expectedMoves": ["e5f6"], "hint": "Tap your pawn on e5 and move diagonally to the empty square f6.", "successMessage": "En passant! Your pawn lands on f6 and the Black f5 pawn is lifted right off the board.", "arrows": [["e5", "f6", "coachGreen"]], "highlights": ["f6"]}, {"id": "L10-2", "fen": "6k1/pp3ppp/8/2pP4/8/8/PP3PPP/6K1 w - c6 0 1", "prompt": "Black just pushed c7–c5 to dodge your d5 pawn! Capture en passant onto c6 to create a passed pawn.", "expectedMoves": ["d5c6"], "hint": "Move your d5 pawn diagonally up-left onto c6.", "successMessage": "Brilliant! Now your c6 pawn has a clear road toward promotion.", "arrows": [["d5", "c6", "coachGreen"]], "highlights": ["c6"]}]}, {"id": "L11", "number": 11, "chapter": "specialRules", "title": "Pawn Promotion Power", "subtitle": "Crowning a new Queen or a tactical Knight", "durationMinutes": 4, "orientation": "white", "intro": "When a pawn reaches the far edge of the board, it immediately promotes into a Queen, Rook, Bishop, or Knight — you can even own two or more Queens at once!", "keyPrinciple": "Promote to a Queen 95% of the time, but check Knight underpromotion when a Knight fork or check wins immediately.", "steps": [{"id": "L11-1", "fen": "6k1/3P4/8/8/8/8/8/6K1 w - - 0 1", "prompt": "Push your d7 pawn to d8 and promote it to a Queen!", "expectedMoves": ["d7d8q"], "hint": "Move the d7 pawn to d8 and choose Queen in the promotion picker.", "successMessage": "Long live the Queen! Promoting to a Queen instantly gives you overwhelming material.", "arrows": [["d7", "d8", "coachGreen"]], "highlights": ["d8"]}, {"id": "L11-2", "fen": "2q3k1/3P4/6K1/8/8/8/8/8 w - - 0 1", "prompt": "You can also promote by capturing diagonally! Capture Black's Queen on c8 and promote to a new Queen.", "expectedMoves": ["d7c8q"], "hint": "Move your d7 pawn diagonally to c8 and pick Queen.", "successMessage": "Double swing! You captured Black's Queen AND crowned your own on the very same move.", "arrows": [["d7", "c8", "coachGreen"]], "highlights": ["c8"]}]}, {"id": "L12", "number": 12, "chapter": "checkmates", "title": "Back-Rank Checkmate", "subtitle": "Punishing a King walled in by its own pawns", "durationMinutes": 4, "orientation": "white", "intro": "A castled King sheltered behind three unmoved pawns (f7-g7-h7) has no escape forward. If the 8th rank is unguarded, a single Rook or Queen ends the game!", "keyPrinciple": "Always watch both back ranks — create a tiny breathing hole ('luft', like h3) before enemy Rooks invade!", "steps": [{"id": "L12-1", "fen": "6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1", "prompt": "Black's pawns on f7, g7, and h7 lock their own King onto the 8th rank. Deliver Back-Rank Checkmate!", "expectedMoves": ["d1d8"], "hint": "Slide your Rook straight up to d8.", "successMessage": "Checkmate! The Black King has zero escape squares because its own pawns act like prison bars.", "arrows": [["d1", "d8", "coachGreen"]], "highlights": ["d8"]}, {"id": "L12-2", "fen": "r5k1/5ppp/8/8/8/8/3R1PPP/3R2K1 w - - 0 1", "prompt": "Black's Rook on a8 guards the 8th rank, but your doubled Rooks outnumber it 2-to-1! Invade with Rd8+ first.", "expectedMoves": ["d2d8"], "opponentReply": "a8d8", "hint": "Move the front Rook from d2 to d8 to force Black's Rook to trade.", "successMessage": "Black had to capture on d8 — now your second Rook finishes the job!", "arrows": [["d2", "d8", "coachGreen"]], "highlights": ["d8"]}, {"id": "L12-3", "fen": "3r2k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1", "prompt": "Now recapture on d8 with your remaining Rook for Checkmate!", "expectedMoves": ["d1d8"], "hint": "Capture the Black Rook on d8 with your d1 Rook.", "successMessage": "Checkmate! Doubled Rooks on an open file are an unstoppable battering ram.", "arrows": [["d1", "d8", "coachGreen"]], "highlights": ["d8"]}]}, {"id": "L13", "number": 13, "chapter": "checkmates", "title": "Queen & King Checkmate", "subtitle": "The helper-king kiss of death", "durationMinutes": 4, "orientation": "white", "intro": "A Queen alone cannot checkmate a King because the King would simply capture her. Bring your own King close so he protects the Queen right in front of the enemy King!", "keyPrinciple": "Pin the enemy King to an edge, walk your King up to support, and deliver the protected Queen mate.", "steps": [{"id": "L13-1", "fen": "4k3/8/4K3/2Q5/8/8/8/8 w - - 0 1", "prompt": "Your King on e6 directly opposes Black's King on e8, guarding d7, e7, and f7. Slide your Queen diagonally to e7 for Checkmate!", "expectedMoves": ["c5e7", "c5c8", "c5f8"], "hint": "Slide your Queen diagonally from c5 to e7 right in front of Black's King — your King on e6 protects her!", "successMessage": "Textbook Helper-King Checkmate! Black cannot capture your Queen on e7 because your King guards that square.", "arrows": [["c5", "e7", "coachGreen"], ["e6", "e7", "tacticGold"]], "highlights": ["e7"]}, {"id": "L13-2", "fen": "8/8/8/5K1k/8/8/8/6Q1 w - - 0 1", "prompt": "Black's King is pushed to the edge on h5, and your King stands ready on f5. Deliver the protected Queen checkmate!", "expectedMoves": ["g1g5", "g1h2", "g1h1"], "hint": "Slide your Queen straight up to g5 — your King on f5 guards g5 and takes away g6 and g4!", "successMessage": "Flawless! Notice how the King + Queen work as a team along any edge of the board.", "arrows": [["g1", "g5", "coachGreen"], ["f5", "g5", "tacticGold"]], "highlights": ["g5"]}]}, {"id": "L14", "number": 14, "chapter": "checkmates", "title": "Two-Rook Ladder Mate", "subtitle": "Rolling your Rooks like a staircase", "durationMinutes": 4, "orientation": "white", "intro": "With two Rooks against a lone King, you don't even need your own King! One Rook acts as a wall cutting off a rank while the other Rook delivers Check, pushing the enemy King step by step off the board.", "keyPrinciple": "Leapfrog your two Rooks one rank at a time: one Rook builds the fence, the other pushes the King back.", "steps": [{"id": "L14-1", "fen": "8/4k3/R7/8/8/8/1R6/4K3 w - - 0 1", "prompt": "Your a6 Rook builds an invisible wall along the 6th rank. Leapfrog your b2 Rook up to the 7th rank to force the King to the back edge!", "expectedMoves": ["b2b7"], "opponentReply": "e7f8", "hint": "Move your b2 Rook straight up to b7.", "successMessage": "Step 1 complete! The Black King is forced onto the 8th rank with nowhere to go back.", "arrows": [["a6", "h6", "tacticGold"], ["b2", "b7", "coachGreen"]], "highlights": ["b7"]}, {"id": "L14-2", "fen": "5k2/1R6/R7/8/8/8/8/4K3 w - - 0 1", "prompt": "Now your b7 Rook holds the 7th-rank fence! Leapfrog the a6 Rook to the 8th rank for Checkmate!", "expectedMoves": ["a6a8"], "hint": "Slide your a6 Rook straight up to a8.", "successMessage": "Ladder Checkmate! Master this simple leapfrog and you'll convert winning endgames effortlessly.", "arrows": [["b7", "h7", "tacticGold"], ["a6", "a8", "coachGreen"]], "highlights": ["a8"]}]}, {"id": "L15", "number": 15, "chapter": "checkmates", "title": "Smothered Mate", "subtitle": "The Knight's unforgettable ambush", "durationMinutes": 4, "orientation": "white", "intro": "When a King is completely hemmed in ('smothered') by its own pieces in the corner, a single leaping Knight delivers Checkmate — because no piece can block a Knight!", "keyPrinciple": "Watch for cramped corner Kings: if all escape squares are occupied by friendly pieces, a Knight check can end the game instantly.", "steps": [{"id": "L15-1", "fen": "6rk/6pp/8/6N1/8/8/5PPP/6K1 w - - 0 1", "prompt": "Black's King on h8 is trapped by its own g8 Rook and g7/h7 pawns. Jump your Knight to f7 for Smothered Checkmate!", "expectedMoves": ["g5f7"], "hint": "Jump your Knight from g5 to f7.", "successMessage": "Smothered Checkmate! Black's own pieces block every escape square, and nothing can capture your Knight.", "arrows": [["g5", "f7", "coachGreen"]], "highlights": ["f7"]}, {"id": "L15-2", "fen": "5r1k/6pp/7N/3Q4/8/8/5PPP/6K1 w - - 0 1", "prompt": "The famous Philidor Legacy! Sacrifice your Queen on g8 to FORCE Black's Rook to seal the King's coffin!", "expectedMoves": ["d5g8"], "opponentReply": "f8g8", "hint": "Play Qg8+! Your Knight on h6 protects g8 so Black's King cannot take — only the Rook can capture.", "successMessage": "Rxg8 was completely forced! Now Black's King is completely smothered...", "arrows": [["d5", "g8", "coachGreen"], ["h6", "g8", "tacticGold"]], "highlights": ["g8"]}, {"id": "L15-3", "fen": "6rk/6pp/7N/8/8/8/5PPP/6K1 w - - 0 1", "prompt": "Finish the masterpiece! Leap your Knight to f7 for Smothered Checkmate!", "expectedMoves": ["h6f7"], "hint": "Jump your Knight from h6 to f7.", "successMessage": "Bravo!! Queen sacrifice into Smothered Mate — one of the most celebrated combinations in all of chess.", "arrows": [["h6", "f7", "coachGreen"]], "highlights": ["f7"]}]}, {"id": "L16", "number": 16, "chapter": "checkmates", "title": "Scholar's Mate & How to Stop It", "subtitle": "Spotting and crushing the f7 attack", "durationMinutes": 5, "orientation": "white", "intro": "At the start of a chess game, the f7 (and f2) pawn is guarded ONLY by the King. Scholar's Mate aims both Queen and Bishop at f7 — learn to recognize it AND calmly defeat it!", "keyPrinciple": "Always watch your f2/f7 square! Against an early Queen attack, defend calmly and gain free tempo attacking the Queen.", "steps": [{"id": "L16-1", "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4", "prompt": "Black missed the threat on f7! Your Queen on h5 and Bishop on c4 both target f7. Capture f7 with your Queen for Checkmate!", "expectedMoves": ["h5f7"], "hint": "Capture on f7 with your Queen — your c4 Bishop protects her.", "successMessage": "Scholar's Mate! Notice how the King can't capture on f7 because the c4 Bishop defends it.", "arrows": [["h5", "f7", "coachGreen"], ["c4", "f7", "tacticGold"]], "highlights": ["f7"]}, {"id": "L16-2", "fen": "r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3", "prompt": "Now YOU are Black defending against Scholar's Mate! Don't panic — push g7–g6 to block the Queen's path and attack her at the same time!", "expectedMoves": ["g7g6"], "hint": "Push the g7 pawn one square forward to g6.", "successMessage": "Ice-cold defense! g6 blocks the f7 mate AND forces White's Queen to retreat while you develop smoothly.", "arrows": [["h5", "f7", "dangerRed"], ["g7", "g6", "coachGreen"]], "highlights": ["g6"]}]}, {"id": "L17", "number": 17, "chapter": "tactics", "title": "The Knight Fork", "subtitle": "Attacking two royal targets at once", "durationMinutes": 4, "orientation": "white", "intro": "A Fork is a double attack by one piece against two (or more) enemy targets simultaneously. Knights are the ultimate forking machines because neither target can block a Knight!", "keyPrinciple": "Look for enemy King, Queen, and Rooks sitting on the same color squares — they are prime Knight fork targets!", "steps": [{"id": "L17-1", "fen": "r3k3/ppp2ppp/8/3N4/8/8/PPP2PPP/4R1K1 w - - 0 1", "prompt": "Black's King on e8 and Rook on a8 both stand on light squares. Jump your Knight to c7 to fork BOTH with Check!", "expectedMoves": ["d5c7"], "opponentReply": "e8d7", "hint": "Leap your Knight from d5 to c7, checking the King and attacking the a8 Rook.", "successMessage": "Royal Fork! Black's King must flee the check, leaving the Rook defenseless.", "arrows": [["d5", "c7", "coachGreen"], ["c7", "e8", "tacticGold"], ["c7", "a8", "tacticGold"]], "highlights": ["c7"]}, {"id": "L17-2", "fen": "r7/ppNk1ppp/8/8/8/8/PPP2PPP/4R1K1 w - - 1 2", "prompt": "Black's King had to dodge to d7. Now collect the free Rook on a8!", "expectedMoves": ["c7a8"], "hint": "Jump your Knight from c7 to capture the Rook on a8.", "successMessage": "Clean +5 material win! Forks with Check are almost impossible to defend.", "arrows": [["c7", "a8", "coachGreen"]], "highlights": ["a8"]}]}, {"id": "L18", "number": 18, "chapter": "tactics", "title": "The Royal Pin", "subtitle": "Freezing an enemy piece in its tracks", "durationMinutes": 4, "orientation": "white", "intro": "A Pin happens when a sliding piece (Bishop, Rook, or Queen) attacks an enemy piece that CANNOT move without exposing a more valuable piece (or the King!) behind it.", "keyPrinciple": "PP on the PP — Put Pressure on the Pinned Piece! A pinned defender is frozen and ripe to be piled on.", "steps": [{"id": "L18-1", "fen": "4k3/4r3/8/8/8/8/8/2R3K1 w - - 0 1", "prompt": "Black's Rook on e7 sits directly in front of the Black King on e8. Slide your Rook to e1 to pin it to the King!", "expectedMoves": ["c1e1"], "hint": "Move your Rook from c1 to e1 along the 1st rank.", "successMessage": "Absolute Pin! Black's Rook is legally forbidden from leaving the e-file, and since it's undefended you'll win it next move!", "arrows": [["c1", "e1", "coachGreen"], ["e1", "e8", "tacticGold"]], "highlights": ["e1"]}, {"id": "L18-2", "fen": "7k/6q1/8/8/8/2B5/5PPP/6K1 w - - 0 1", "prompt": "Look! Your Bishop on c3 ALREADY pins Black's Queen on g7 to the King on h8 — Black's Queen can't step off the diagonal! Capture the pinned Queen now.", "expectedMoves": ["c3g7"], "hint": "Slide your Bishop along the a1–h8 diagonal to capture Black's Queen on g7.", "successMessage": "Surgical! Long-diagonal pins against a cornered King win countless games.", "arrows": [["c3", "g7", "coachGreen"], ["c3", "h8", "tacticGold"]], "highlights": ["g7"]}]}, {"id": "L19", "number": 19, "chapter": "tactics", "title": "The Skewer", "subtitle": "Reverse-pinning through the King or Queen", "durationMinutes": 4, "orientation": "white", "intro": "A Skewer is the twin of a Pin: you attack a HIGH-value piece (like the King or Queen) so it MUST step out of the way, exposing a valuable piece behind it!", "keyPrinciple": "Whenever the opponent's King and Rook or Queen align on a rank, file, or diagonal, check for a Skewer!", "steps": [{"id": "L19-1", "fen": "4k2r/8/8/8/8/8/8/R5K1 w - - 0 1", "prompt": "Black's King on e8 and Rook on h8 sit on the exact same 8th rank! Check the King from a8 to skewer through to the Rook!", "expectedMoves": ["a1a8"], "opponentReply": "e8d7", "hint": "Slide your Rook straight up from a1 to a8.", "successMessage": "Classic Skewer! Black's King had to step aside, leaving the h8 Rook completely exposed.", "arrows": [["a1", "a8", "coachGreen"], ["a8", "h8", "tacticGold"]], "highlights": ["a8"]}, {"id": "L19-2", "fen": "R6r/3k4/8/8/8/8/8/6K1 w - - 1 2", "prompt": "Sweep right across the 8th rank and capture the skewered Rook on h8!", "expectedMoves": ["a8h8"], "hint": "Slide your Rook from a8 all the way to h8.", "successMessage": "Boom! Pin = cheaper piece in front; Skewer = more valuable piece in front.", "arrows": [["a8", "h8", "coachGreen"]], "highlights": ["h8"]}]}, {"id": "L20", "number": 20, "chapter": "tactics", "title": "Discovered Attack", "subtitle": "Unleashing a hidden battery", "durationMinutes": 4, "orientation": "white", "intro": "A Discovered Attack occurs when moving one piece clears the line for a Rook, Bishop, or Queen waiting behind it. When the uncovered attack is Check, the front piece gets a free strike!", "keyPrinciple": "A Discovered Check lets your moving piece attack almost anything with impunity because the opponent must answer the Check first.", "steps": [{"id": "L20-1", "fen": "4k3/8/8/q3B3/8/8/5PPP/4R1K1 w - - 0 1", "prompt": "Your Rook on e1 lines up with Black's King behind your Bishop on e5! Move your Bishop to c7 to attack Black's Queen on a5 while unleashing a Discovered Check from your Rook!", "expectedMoves": ["e5c7"], "opponentReply": "e8d7", "hint": "Move your Bishop from e5 to c7 — it attacks the a5 Queen while revealing Check from e1!", "successMessage": "Discovered Check! Black's King had to escape check first, leaving the Queen helpless on a5.", "arrows": [["e5", "c7", "coachGreen"], ["e1", "e8", "tacticGold"], ["c7", "a5", "tacticGold"]], "highlights": ["c7"]}, {"id": "L20-2", "fen": "8/2Bk4/8/q7/8/8/5PPP/4R1K1 w - - 1 2", "prompt": "Now capture the stranded Black Queen on a5!", "expectedMoves": ["c7a5"], "hint": "Slide your Bishop from c7 to capture the Queen on a5.", "successMessage": "Clean Queen win! That's the magic of lining up a hidden battery toward the enemy King.", "arrows": [["c7", "a5", "coachGreen"]], "highlights": ["a5"]}]}, {"id": "L21", "number": 21, "chapter": "tactics", "title": "Removing the Defender", "subtitle": "Knock out the sole bodyguard", "durationMinutes": 4, "orientation": "white", "intro": "A target guarded by a single defender isn't truly safe. If you capture that defender first, the piece behind it is left hanging!", "keyPrinciple": "Always count defenders: eliminating a key bodyguard with a trade often wins a free piece on the very next move.", "steps": [{"id": "L21-1", "fen": "6k1/5ppp/5n2/3r2B1/8/8/3Q1PPP/6K1 w - - 0 1", "prompt": "Black's Rook on d5 is guarded ONLY by the Knight on f6. Remove that defender right now with Bxf6!", "expectedMoves": ["g5f6"], "opponentReply": "g7f6", "hint": "Capture the Knight on f6 with your g5 Bishop.", "successMessage": "Bodyguard eliminated! Black recaptured your Bishop, leaving the d5 Rook completely undefended.", "arrows": [["g5", "f6", "coachGreen"], ["f6", "d5", "dangerRed"]], "highlights": ["f6"]}, {"id": "L21-2", "fen": "6k1/5p1p/5p2/3r4/8/8/3Q1PPP/6K1 w - - 0 2", "prompt": "Now scoop up the undefended Black Rook on d5 with your Queen!", "expectedMoves": ["d2d5"], "hint": "Move your Queen straight up the d-file to capture on d5.", "successMessage": "Clean Rook win! Trading a Bishop for a Knight to win a Rook leaves you +5 points ahead.", "arrows": [["d2", "d5", "coachGreen"]], "highlights": ["d5"]}]}, {"id": "L22", "number": 22, "chapter": "tactics", "title": "Deflection & Decoy", "subtitle": "Luring a key defender off duty", "durationMinutes": 4, "orientation": "white", "intro": "A Deflection forces an opponent's overworked defender to leave a critical square or piece behind. Once distracted, your second piece strikes the decisive blow!", "keyPrinciple": "When one enemy piece guards a checkmate square, attack or sacrifice to lure that guardian away!", "steps": [{"id": "L22-1", "fen": "6k1/4qppp/8/8/8/8/3Q1PPP/4R1K1 w - - 0 1", "prompt": "Black's Queen on e7 is the ONLY piece stopping Re8#. Lure her off the e-file by sliding your Queen to d6, attacking her!", "expectedMoves": ["d2d6"], "opponentReply": "e7d6", "hint": "Move your Queen from d2 to d6 — if Black takes your Queen, e8 falls!", "successMessage": "Black took the bait with Qxd6, abandoning the 8th rank!", "arrows": [["d2", "d6", "coachGreen"], ["e1", "e8", "tacticGold"]], "highlights": ["d6"]}, {"id": "L22-2", "fen": "6k1/5ppp/3q4/8/8/8/5PPP/4R1K1 w - - 0 2", "prompt": "Black's Queen is deflected to d6 and can no longer stop your Rook. Deliver Checkmate on e8!", "expectedMoves": ["e1e8"], "hint": "Slide your Rook straight up from e1 to e8.", "successMessage": "Checkmate! Even sacrificing a Queen is glorious when it deflects the lone defender of a mate.", "arrows": [["e1", "e8", "coachGreen"]], "highlights": ["e8"]}]}, {"id": "L23", "number": 23, "chapter": "openings", "title": "Control the Center", "subtitle": "Why e4, d4, e5, and d5 rule the board", "durationMinutes": 4, "orientation": "white", "intro": "The four central squares — e4, d4, e5, and d5 — are the high ground of the chessboard. Pieces placed near the center reach both sides of the board quickly.", "keyPrinciple": "Occupy or challenge the center with a pawn on move 1, then reinforce it with Knights and Bishops.", "steps": [{"id": "L23-1", "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", "prompt": "Claim central space immediately! Push your King's pawn to e4 (or Queen's pawn to d4).", "expectedMoves": ["e2e4", "d2d4"], "opponentReply": "e7e5", "hint": "Push e2 to e4 to seize central control and open piece lines.", "successMessage": "Strong start! Black fights back with 1...e5.", "arrows": [["e2", "e4", "coachGreen"]], "highlights": ["e4", "d4", "e5", "d5"]}, {"id": "L23-2", "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2", "prompt": "Develop a piece AND attack Black's central e5 pawn at the same time! Play Nf3.", "expectedMoves": ["g1f3"], "hint": "Develop your Kingside Knight from g1 to f3.", "successMessage": "Active development! Nf3 improves your Knight while forcing Black to defend the center.", "arrows": [["g1", "f3", "coachGreen"], ["f3", "e5", "tacticGold"]], "highlights": ["f3"]}]}, {"id": "L24", "number": 24, "chapter": "openings", "title": "Develop Knights Before Bishops", "subtitle": "Fast, harmonious piece activation", "durationMinutes": 4, "orientation": "white", "intro": "Knights have one best home early (f3 and c3 for White), whereas Bishops have several good diagonals depending on what your opponent does. Develop every minor piece once before moving the same piece twice!", "keyPrinciple": "Bring out Knights first, then Bishops toward active central diagonals — avoid moving the same piece twice in the opening.", "steps": [{"id": "L24-1", "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3", "prompt": "Your Kingside Knight is already active on f3. Now develop your light-squared Bishop to c4, aiming at Black's vulnerable f7 pawn!", "expectedMoves": ["f1c4"], "opponentReply": "f8c5", "hint": "Slide your f1 Bishop diagonally to c4 (the Italian Game).", "successMessage": "Italian Game! Bc4 develops with purpose, eyes f7, and clears the path for Kingside Castling.", "arrows": [["f1", "c4", "coachGreen"], ["c4", "f7", "tacticGold"]], "highlights": ["c4"]}, {"id": "L24-2", "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4", "prompt": "Keep developing! Bring your Queenside Knight out toward the center to c3 (or castle right away with O-O).", "expectedMoves": ["b1c3", "e1g1"], "hint": "Develop your b1 Knight to c3 (or Castle Kingside on g1).", "successMessage": "Harmonious setup! Every piece works together around the center.", "arrows": [["b1", "c3", "coachGreen"]], "highlights": ["c3"]}]}, {"id": "L25", "number": 25, "chapter": "openings", "title": "Castle Early & Connect Rooks", "subtitle": "Finishing the opening phase like a pro", "durationMinutes": 4, "orientation": "white", "intro": "Your opening is truly complete once your minor pieces are developed, your King is castled, and your Queen steps up so both Rooks see and protect each other!", "keyPrinciple": "Connected Rooks on the back rank double your tactical power and shield you against back-rank traps.", "steps": [{"id": "L25-1", "fen": "r1bq1rk1/ppp2ppp/2np1n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQ - 0 6", "prompt": "Black has already castled. Don't leave your King in the center — Castle Kingside (O-O) right now!", "expectedMoves": ["e1g1"], "opponentReply": "c8g4", "hint": "Move your King from e1 to g1 to Castle Kingside.", "successMessage": "King tucked safely away! Next, let's connect your Rooks.", "arrows": [["e1", "g1", "coachGreen"]], "highlights": ["g1"]}, {"id": "L25-2", "fen": "r2q1rk1/ppp2ppp/2np1n2/2b1p3/2B1P1b1/2NP1N2/PPP2PPP/R1BQ1RK1 w - - 2 7", "prompt": "Develop your last minor piece — move your c1 Bishop to e3 to challenge Black's active c5 Bishop!", "expectedMoves": ["c1e3"], "hint": "Slide your c1 Bishop to e3.", "successMessage": "Every minor piece is now developed! One Queen move away from fully connected Rooks.", "arrows": [["c1", "e3", "coachGreen"]], "highlights": ["e3"]}]}, {"id": "L26", "number": 26, "chapter": "openings", "title": "Punishing Early Queen Raids", "subtitle": "Gain free development while chasing the Queen", "durationMinutes": 4, "orientation": "black", "intro": "Beginners often rush their Queen out on move 2 looking for quick tricks. Don't fear it! Defend solidly and develop your Knights and Bishops WITH TEMPO by attacking the exposed Queen.", "keyPrinciple": "When your opponent brings the Queen out too early, chase her with developing moves — every move builds your army while wasting theirs.", "steps": [{"id": "L26-1", "fen": "rnbqkbnr/pppp1ppp/8/4p2Q/4P3/8/PPPP1PPP/RNB1KBNR b KQkq - 1 2", "prompt": "White rushed 2. Qh5 attacking your e5 pawn! Defend e5 AND develop a piece at the same time with Nc6.", "expectedMoves": ["b8c6"], "opponentReply": "f1c4", "hint": "Develop your b8 Knight to c6 to calmly guard e5.", "successMessage": "Calm and accurate! You defended e5 while developing a Knight. Now White threatens Qxf7#...", "arrows": [["b8", "c6", "coachGreen"], ["c6", "e5", "tacticGold"]], "highlights": ["c6"]}, {"id": "L26-2", "fen": "r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3", "prompt": "Block the f7 mate AND kick White's Queen away with g6!", "expectedMoves": ["g7g6"], "opponentReply": "h5f3", "hint": "Push g7 to g6.", "successMessage": "White's Queen retreats to f3, STILL aiming at f7!", "arrows": [["g7", "g6", "coachGreen"]], "highlights": ["g6"]}, {"id": "L26-3", "fen": "r1bqkbnr/pppp1p1p/2n3p1/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR b KQkq - 1 4", "prompt": "Now block the f-file AND develop another piece in one stroke: play Nf6!", "expectedMoves": ["g8f6"], "hint": "Develop your g8 Knight to f6.", "successMessage": "Masterclass! You have two developed Knights, zero weaknesses, and White's Queen is blocking their own Knight's square!", "arrows": [["g8", "f6", "coachGreen"]], "highlights": ["f6"]}]}, {"id": "L27", "number": 27, "chapter": "endgames", "title": "The Rule of the Square", "subtitle": "Calculating pawn races in 2 seconds", "durationMinutes": 4, "orientation": "white", "intro": "Can a lone King catch a runaway passed pawn? Imagine a square stretching from the pawn to its promotion rank and equally wide toward the enemy King. If the King can step INSIDE that square, it catches the pawn!", "keyPrinciple": "When the enemy King is outside your pawn's square, don't wait — sprint straight to promotion!", "steps": [{"id": "L27-1", "fen": "8/8/8/1P6/8/6k1/8/4K3 w - - 0 1", "prompt": "Your b5 pawn needs 3 steps to reach b8, so its square runs from b5–b8–e8–e5. Black's King on g3 is OUTSIDE the square! Sprint forward with b6!", "expectedMoves": ["b5b6"], "opponentReply": "g3f4", "hint": "Push your b5 pawn immediately to b6.", "successMessage": "Unstoppable! Now your pawn's square shrinks to b6–d8 — Black's King on f4 can never catch it.", "arrows": [["b5", "b6", "coachGreen"], ["b6", "b8", "tacticGold"]], "highlights": ["b6"]}, {"id": "L27-2", "fen": "8/8/1P6/8/5k2/8/8/4K3 w - - 0 2", "prompt": "Keep sprinting! Push to b7 — next move you crown a brand-new Queen.", "expectedMoves": ["b6b7"], "hint": "Advance your pawn from b6 to b7.", "successMessage": "Promoted next move! The Rule of the Square saves tons of calculation in pawn endgames.", "arrows": [["b6", "b7", "coachGreen"]], "highlights": ["b7"]}]}, {"id": "L28", "number": 28, "chapter": "endgames", "title": "King & Pawn: Opposition", "subtitle": "Escorting your pawn with King power", "durationMinutes": 5, "orientation": "white", "intro": "In King-and-Pawn endgames, push your KING ahead of your pawn! When two Kings stand face-to-face with one square between them, the player who DOES NOT have to move holds the Opposition and forces the rival King aside.", "keyPrinciple": "Always lead with your King in front of your pawn and seize Opposition to clear the promotion square!", "steps": [{"id": "L28-1", "fen": "8/5k2/8/4K3/4P3/8/8/8 w - - 0 1", "prompt": "Black's King just yielded to f7 after losing the Opposition! Don't push your pawn yet — outflank Black by stepping your King to d6!", "expectedMoves": ["e5d6"], "opponentReply": "f7e8", "hint": "Advance your King diagonally forward to d6, opposite Black's King.", "successMessage": "Outflanked! Your King now dominates the 6th rank and controls d7 and e7 ahead of your pawn.", "arrows": [["e5", "d6", "coachGreen"]], "highlights": ["d6"]}, {"id": "L28-2", "fen": "4k3/8/3K4/8/4P3/8/8/8 w - - 2 2", "prompt": "Black stepped back to e8. Now push your pawn safely forward to e5!", "expectedMoves": ["e4e5"], "hint": "Advance your e4 pawn to e5 — your King on d6 already dominates the promotion path.", "successMessage": "Winning easily! Because your King stands on the 6th rank ahead of your pawn, promotion is guaranteed.", "arrows": [["e4", "e5", "coachGreen"]], "highlights": ["e5"]}]}, {"id": "L29", "number": 29, "chapter": "endgames", "title": "Rook Behind the Passed Pawn", "subtitle": "Tarrasch's golden Rook endgame rule", "durationMinutes": 4, "orientation": "white", "intro": "Grandmaster Siegbert Tarrasch gave chess one of its most dependable rules: ALWAYS put your Rook BEHIND a passed pawn — both to escort your own pawn and to tie down an enemy pawn!", "keyPrinciple": "A Rook behind your own passed pawn gains MORE freedom with every step the pawn takes.", "steps": [{"id": "L29-1", "fen": "r7/6pk/8/P7/8/8/6PP/3R2K1 w - - 0 1", "prompt": "Black's Rook sits passively in FRONT of your a5 pawn on a8. Swing your Rook to a1 directly BEHIND your passed pawn!", "expectedMoves": ["d1a1"], "opponentReply": "h7g6", "hint": "Move your d1 Rook over to a1 behind your a5 pawn.", "successMessage": "Tarrasch's Rule in action! Now Black's Rook is trapped in front while your Rook powers the pawn forward.", "arrows": [["d1", "a1", "coachGreen"], ["a1", "a8", "tacticGold"]], "highlights": ["a1"]}, {"id": "L29-2", "fen": "r7/6p1/6k1/P7/8/8/6PP/R5K1 w - - 2 2", "prompt": "With your Rook guarding every square along the a-file, push your passed pawn forward to a6!", "expectedMoves": ["a5a6"], "hint": "Advance your a5 pawn to a6.", "successMessage": "Notice how your a1 Rook just got MORE active while Black's a8 Rook got MORE cramped!", "arrows": [["a5", "a6", "coachGreen"]], "highlights": ["a6"]}]}, {"id": "L30", "number": 30, "chapter": "endgames", "title": "Converting an Extra Piece", "subtitle": "Trade pieces, keep pawns, win cleanly", "durationMinutes": 4, "orientation": "white", "intro": "When you're ahead in material, eliminate your opponent's counterplay by trading off Queens and Rooks! Keep your pawns on the board so you can promote and checkmate effortlessly.", "keyPrinciple": "When ahead a piece, trade pieces — not pawns. Once the Queens leave the board, your extra piece decides the game easily.", "steps": [{"id": "L30-1", "fen": "6k1/5ppp/3p4/4q3/8/2N5/4QPPP/6K1 w - - 0 1", "prompt": "You're already up a whole Knight! Black's Queen on e5 is their last threat. Force a winning simplification by trading Queens on e5!", "expectedMoves": ["e2e5"], "opponentReply": "d6e5", "hint": "Capture Black's Queen on e5 with your Queen on e2.", "successMessage": "Smart trade! Even though Black recaptured, you've eliminated every Queen trick and remain a clean Knight ahead.", "arrows": [["e2", "e5", "coachGreen"]], "highlights": ["e5"]}, {"id": "L30-2", "fen": "6k1/5ppp/8/4p3/8/2N5/5PPP/6K1 w - - 0 2", "prompt": "In the endgame, bring your King toward the center right away! Step Kf1.", "expectedMoves": ["g1f1"], "hint": "Walk your King from g1 toward the center onto f1.", "successMessage": "Academy Graduate! Trading down when ahead and activating your King is how masters turn small edges into effortless wins.", "arrows": [["g1", "f1", "coachGreen"]], "highlights": ["f1"]}]}], "puzzles": [{"id": "P01", "number": 1, "title": "Back-Rank Knockout", "category": "mateIn1", "rating": 720, "fen": "6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1", "orientation": "white", "solutionLine": ["a1a8"], "prompt": "White to move — deliver Checkmate in 1!", "hintText": "Black's pawns trap their own King on the 8th rank. Activate your Rook!", "explanation": "Ra8# delivers a textbook Back-Rank Checkmate with no escape square on the 7th rank.", "motifTag": "Back-Rank Mate"}, {"id": "P02", "number": 2, "title": "Long Diagonal Battery", "category": "mateIn1", "rating": 760, "fen": "6k1/5p1p/5Qp1/8/8/8/1B4PP/6K1 w - - 0 1", "orientation": "white", "solutionLine": ["f6g7"], "prompt": "White to move — team up Queen and Bishop for Checkmate in 1!", "hintText": "Your b2 Bishop protects the g7 square right in front of Black's King.", "explanation": "Qg7# ends the game immediately because the b2 Bishop guards your Queen.", "motifTag": "Queen & Bishop"}, {"id": "P03", "number": 3, "title": "Arabian Corner Mate", "category": "mateIn1", "rating": 820, "fen": "7k/2R5/5N2/8/8/8/8/6K1 w - - 0 1", "orientation": "white", "solutionLine": ["c7h7"], "prompt": "White to move — coordinate Rook and Knight for Checkmate in 1!", "hintText": "Your Knight on f6 guards h7 and covers g8. Swing the Rook straight to h7!", "explanation": "Rh7# is the classic Arabian Mate: a Knight + Rook corner cage.", "motifTag": "Arabian Mate"}, {"id": "P04", "number": 4, "title": "Corner Smothered Mate", "category": "mateIn1", "rating": 840, "fen": "6rk/6pp/7N/8/8/8/5PPP/6K1 w - - 0 1", "orientation": "white", "solutionLine": ["h6f7"], "prompt": "White to move — deliver a Knight Checkmate in 1!", "hintText": "Black's King is completely walled in by its own pieces. Leap your Knight to f7!", "explanation": "Nf7# is a pure Smothered Mate: nothing can capture the Knight and the King has zero breathing room.", "motifTag": "Smothered Mate"}, {"id": "P05", "number": 5, "title": "Black's Diagonal Back-Rank", "category": "mateIn1", "rating": 860, "fen": "6k1/5ppp/8/q7/8/8/5PPP/6K1 b - - 0 1", "orientation": "black", "solutionLine": ["a5e1"], "prompt": "Black to move — spot the long-range Checkmate in 1!", "hintText": "White's King is trapped on the 1st rank behind f2-g2-h2. Slide your Queen diagonally to e1!", "explanation": "Qe1# sweeps along the a5–e1 diagonal to seal off the entire 1st rank.", "motifTag": "Back-Rank Mate"}, {"id": "P06", "number": 6, "title": "Swallow's Tail Mate", "category": "mateIn1", "rating": 900, "fen": "3r1r2/4k3/8/3P4/8/4Q3/8/6K1 w - - 0 1", "orientation": "white", "solutionLine": ["e3e6"], "prompt": "White to move — deliver the classic Swallow's Tail Checkmate!", "hintText": "Black's own Rooks block d8 and f8. Step your Queen right in front of the King where a pawn protects her!", "explanation": "Qe6# (protected by the d5 pawn) is the classic Swallow's Tail Mate: your Queen covers every escape while Black's Rooks block the two rear squares.", "motifTag": "Swallow's Tail Mate"}, {"id": "P07", "number": 7, "title": "Double-Rook Back-Rank", "category": "mateIn2", "rating": 960, "fen": "r5k1/5ppp/8/8/8/8/4RPPP/4R1K1 w - - 0 1", "orientation": "white", "solutionLine": ["e2e8", "a8e8", "e1e8"], "prompt": "White to move — force Checkmate in 2!", "hintText": "Your doubled Rooks outnumber Black's single back-rank defender 2-to-1. Invade e8 first!", "explanation": "1. Re8+ Rxe8 2. Rxe8# overloads Black's lone 8th-rank Rook.", "motifTag": "Back-Rank Overload"}, {"id": "P08", "number": 8, "title": "Anastasia's Queen Sacrifice", "category": "mateIn2", "rating": 1120, "fen": "7k/4Nppp/8/8/8/3Q1R2/5PPP/6K1 w - - 0 1", "orientation": "white", "solutionLine": ["d3h7", "h8h7", "f3h3"], "prompt": "White to move — find the famous Anastasia's Mate in 2!", "hintText": "Your Knight on e7 already seals off g8 and g6! Sacrifice your Queen on h7 to drag Black's King onto the h-file.", "explanation": "1. Qxh7+! Kxh7 2. Rh3# — the iconic Anastasia's Mate where the Knight seals off the g-file escapes while the Rook delivers the final blow.", "motifTag": "Anastasia's Mate"}, {"id": "P09", "number": 9, "title": "Philidor's Smothered Mate", "category": "mateIn2", "rating": 1150, "fen": "5r1k/6pp/7N/3Q4/8/8/5PPP/6K1 w - - 0 1", "orientation": "white", "solutionLine": ["d5g8", "f8g8", "h6f7"], "prompt": "White to move — force a brilliant Smothered Mate in 2!", "hintText": "Sacrifice your Queen on g8 (protected by your Knight) to force Black's Rook to seal the King in!", "explanation": "1. Qg8+! Rxg8 (forced because Nh6 protects g8) 2. Nf7# — Philidor's classic smothered checkmate!", "motifTag": "Smothered Sacrifice"}, {"id": "P10", "number": 10, "title": "Paul Morphy's Opera Mate", "category": "mateIn2", "rating": 1180, "fen": "4k2r/4pppp/2n5/B7/8/1Q6/5PPP/3R2K1 w - - 0 1", "orientation": "white", "solutionLine": ["b3b8", "c6b8", "d1d8"], "prompt": "White to move — unleash Paul Morphy's famous Queen sacrifice Mate in 2!", "hintText": "Black's Knight on c6 guards d8. Sacrifice your Queen on b8 to deflect the Knight away!", "explanation": "1. Qb8+! Nxb8 (forced) 2. Rd8# — protected by your a5 Bishop. One of history's most celebrated checkmates!", "motifTag": "Opera Mate"}, {"id": "P11", "number": 11, "title": "7th-Rank Demolition", "category": "mateIn2", "rating": 1040, "fen": "6k1/5ppp/8/8/3q4/8/4rPPP/R5K1 b - - 0 1", "orientation": "black", "solutionLine": ["d4f2", "g1h1", "f2g2"], "prompt": "Black to move — smash through f2 for Checkmate in 2!", "hintText": "Your Rook on e2 supports your Queen on the 2nd rank. Capture f2 with Check first!", "explanation": "1...Qxf2+! forces 2. Kh1, and 2...Qxg2# finishes the game with your e2 Rook protecting the Queen.", "motifTag": "Queen & Rook Battery"}, {"id": "P12", "number": 12, "title": "Back-Rank Decoy Sacrifice", "category": "mateIn2", "rating": 1000, "fen": "2Q3rk/5ppp/8/8/8/8/5PPP/4R1K1 w - - 0 1", "orientation": "white", "solutionLine": ["c8g8", "h8g8", "e1e8"], "prompt": "White to move — sacrifice the Queen to lure Black's King onto the doomed back rank!", "hintText": "Black's Rook on g8 blocks the 8th rank. Capture it with your Queen on c8 to pull the King to g8!", "explanation": "1. Qxg8+! Kxg8 (forced) 2. Re8# — Black's own f7, g7, and h7 pawns seal the King onto the back rank!", "motifTag": "Decoy Sacrifice"}, {"id": "P13", "number": 13, "title": "Royal Knight Fork", "category": "fork", "rating": 800, "fen": "r3k3/ppp2ppp/8/3N4/8/8/PPP2PPP/4R1K1 w - - 0 1", "orientation": "white", "solutionLine": ["d5c7", "e8d7", "c7a8"], "prompt": "White to move — win a full Rook with a Knight Fork!", "hintText": "Find the square where your Knight checks Black's King AND attacks the a8 Rook at once.", "explanation": "1. Nxc7+? (Nc7+) forks King and Rook simultaneously, forcing Kd7 and winning the Rook on a8.", "motifTag": "Knight Fork"}, {"id": "P14", "number": 14, "title": "Family Fork!", "category": "fork", "rating": 880, "fen": "4q1k1/5p1p/8/3N4/8/8/5PPP/6K1 w - - 0 1", "orientation": "white", "solutionLine": ["d5f6", "g8h8", "f6e8"], "prompt": "White to move — fork Black's King and Queen!", "hintText": "Jump your Knight to f6 to attack BOTH the King on g8 and the Queen on e8.", "explanation": "1. Nf6+! is a devastating Royal Fork — Black's King must move out of Check, surrendering the Queen on e8.", "motifTag": "Royal Fork"}, {"id": "P15", "number": 15, "title": "Queen Double Attack", "category": "fork", "rating": 840, "fen": "4k3/5ppp/8/8/7n/8/5PPP/3Q2K1 w - - 0 1", "orientation": "white", "solutionLine": ["d1a4", "e8f8", "a4h4"], "prompt": "White to move — use your Queen to check the King and win the loose Knight!", "hintText": "Find the square on the 4th rank that puts Black's King in Check while aiming straight at the Knight on h4.", "explanation": "1. Qa4+! delivers Check along the a4–e8 diagonal while simultaneously attacking the undefended Knight on h4.", "motifTag": "Queen Fork"}, {"id": "P16", "number": 16, "title": "Pawn Fork Surprise", "category": "fork", "rating": 790, "fen": "6k1/5ppp/8/2n1b3/8/3P4/5PPP/6K1 w - - 0 1", "orientation": "white", "solutionLine": ["d3d4", "e5d6", "d4c5"], "prompt": "White to move — win a piece using only a humble pawn!", "hintText": "Push your d-pawn forward to attack both Black's Knight on c5 and Bishop on e5 at the same time.", "explanation": "1. d4! forks Black's Knight and Bishop simultaneously — Black can save only one piece, leaving the other for your pawn!", "motifTag": "Pawn Fork"}, {"id": "P17", "number": 17, "title": "Black's Center Fork Trick", "category": "fork", "rating": 920, "fen": "r1bqk2r/pppp1ppp/2n5/2b1p3/2B1N3/5N2/PPPP1PPP/R1BQK2R b KQkq - 0 6", "orientation": "black", "solutionLine": ["d7d5", "c4d3", "d5e4"], "prompt": "Black to move — launch a central Pawn Fork to win back a piece with huge central control!", "hintText": "Push your d-pawn two squares to attack White's Bishop on c4 and Knight on e4 simultaneously.", "explanation": "1...d5! is one of the most useful opening motifs in chess — forking Bishop and Knight while seizing the center.", "motifTag": "Center Fork Trick"}, {"id": "P18", "number": 18, "title": "Bishop Twin-Rook Fork", "category": "fork", "rating": 940, "fen": "1r4k1/5ppp/8/8/8/2B3r1/5PPP/6K1 w - - 0 1", "orientation": "white", "solutionLine": ["c3e5", "b8e8", "e5g3"], "prompt": "White to move — fork BOTH of Black's Rooks with your single Bishop!", "hintText": "Place your Bishop on the central dark square e5 where its two diagonals skewer both Rooks at once.", "explanation": "1. Be5! attacks both the b8 and g3 Rooks simultaneously — Black can rescue only one Rook.", "motifTag": "Bishop Fork"}, {"id": "P19", "number": 19, "title": "Absolute Pin on the Queen", "category": "pinAndSkewer", "rating": 840, "fen": "4k3/4q3/8/8/8/8/5PPP/2R2K2 w - - 0 1", "orientation": "white", "solutionLine": ["c1e1", "e7e1", "f1e1"], "prompt": "White to move — pin Black's Queen to the King to win it!", "hintText": "Your King on f1 guards e1. Slide your Rook to e1 to freeze Black's Queen on the e-file!", "explanation": "1. Re1! creates an Absolute Pin: Black's Queen cannot escape the e-file without exposing the King, so Black must trade Queen for Rook.", "motifTag": "Absolute Pin"}, {"id": "P20", "number": 20, "title": "Long-Diagonal Skewer", "category": "pinAndSkewer", "rating": 900, "fen": "7r/6k1/8/4B3/8/8/5PPP/6K1 w - - 0 1", "orientation": "white", "solutionLine": ["e5c3", "g7f7", "c3h8"], "prompt": "White to move — skewer Black's King and Rook along the long diagonal!", "hintText": "Retreat your Bishop to c3 with Check so Black's King must step out of the way of the h8 Rook.", "explanation": "1. Bc3+! skewers through the Black King straight to the corner Rook on h8.", "motifTag": "Diagonal Skewer"}, {"id": "P21", "number": 21, "title": "Pile Up on the Pinned Piece", "category": "pinAndSkewer", "rating": 960, "fen": "4k3/pp3ppp/2np4/1B6/3P4/8/PP3PPP/6K1 w - - 0 1", "orientation": "white", "solutionLine": ["d4d5", "e8f8", "d5c6"], "prompt": "White to move — Black's Knight on c6 is pinned to the King. Add a pawn attacker to win it!", "hintText": "Put Pressure on the Pinned Piece! Push your d4 pawn forward to attack the frozen Knight.", "explanation": "1. d5! follows the golden rule of pins: attack a pinned piece with a lower-value piece (a pawn!) to win it cleanly.", "motifTag": "PP on the PP"}, {"id": "P22", "number": 22, "title": "Back-Rank Rook Skewer", "category": "pinAndSkewer", "rating": 880, "fen": "3k3r/8/8/8/8/8/8/R5K1 w - - 0 1", "orientation": "white", "solutionLine": ["a1a8", "d8c7", "a8h8"], "prompt": "White to move — skewer Black's King to win the Rook!", "hintText": "Black's King and Rook share the 8th rank. Deliver Check from a8!", "explanation": "1. Ra8+! forces Black's King off the 8th rank, allowing 2. Rxh8.", "motifTag": "Rank Skewer"}, {"id": "P23", "number": 23, "title": "Black's Royal Pin", "category": "pinAndSkewer", "rating": 950, "fen": "6k1/5ppp/8/p1b5/8/8/3Q1PPP/4K3 b - - 0 1", "orientation": "black", "solutionLine": ["c5b4", "d2b4", "a5b4"], "prompt": "Black to move — win White's Queen with a protected Bishop Pin!", "hintText": "Your a5 pawn protects b4. Slide your Bishop to b4 to pin White's Queen against the King!", "explanation": "1...Bb4! (guarded by the a5 pawn) freezes White's Queen onto the diagonal, winning Queen for Bishop.", "motifTag": "Diagonal Pin"}, {"id": "P24", "number": 24, "title": "Queen Skewer Across the Board", "category": "pinAndSkewer", "rating": 980, "fen": "4k2q/8/8/8/8/8/5PPP/Q5K1 w - - 0 1", "orientation": "white", "solutionLine": ["a1a8", "e8d7", "a8h8"], "prompt": "White to move — skewer Black's King to win the cornered Queen!", "hintText": "Black's King on e8 shields their Queen on h8. Check from the left end of the 8th rank!", "explanation": "1. Qa8+! forces Black's King to step away from the 8th rank, leaving Black's Queen stranded on h8.", "motifTag": "Queen Skewer"}, {"id": "P25", "number": 25, "title": "Hidden Rook Battery", "category": "discoveredAttack", "rating": 920, "fen": "4k3/8/8/q3B3/8/8/5PPP/4R1K1 w - - 0 1", "orientation": "white", "solutionLine": ["e5c7", "e8d7", "c7a5"], "prompt": "White to move — unleash a Discovered Check to win Black's Queen!", "hintText": "Move your e5 Bishop so it attacks Black's Queen on a5 while uncovering Check from your e1 Rook.", "explanation": "1. Bc7+! delivers a Discovered Check from the e1 Rook while aiming straight at the Black Queen on a5.", "motifTag": "Discovered Check"}, {"id": "P26", "number": 26, "title": "Knight Discovered Check", "category": "discoveredAttack", "rating": 980, "fen": "3q2k1/5ppp/8/3B4/8/8/5PPP/3R2K1 w - - 0 1", "orientation": "white", "solutionLine": ["d5f7", "g8f7", "d1d8"], "prompt": "White to move — win Black's Queen with a Discovered Attack!", "hintText": "Your d1 Rook secretly eyes Black's Queen on d8. Move your d5 Bishop with Check so Black has no time to save the Queen!", "explanation": "1. Bxf7+! checks Black's King while uncovering your d1 Rook's attack on the Queen — after 1...Kxf7, 2. Rxd8 wins the Queen!", "motifTag": "Discovered Attack"}, {"id": "P27", "number": 27, "title": "Knight Uncovers the Queen", "category": "discoveredAttack", "rating": 990, "fen": "6k1/3q1ppp/8/3N4/8/8/5PPP/3R2K1 w - - 0 1", "orientation": "white", "solutionLine": ["d5f6", "g7f6", "d1d7"], "prompt": "White to move — spring a Knight check to uncover your Rook against Black's Queen!", "hintText": "Your d1 Rook waits behind your d5 Knight aimed at d7. Jump your Knight to f6 with Check!", "explanation": "1. Nf6+! forces Black to deal with Check while your d1 Rook is unleashed on d7 — even after 1...gxf6, 2. Rxd7 wins the Queen!", "motifTag": "Discovered Attack"}, {"id": "P28", "number": 28, "title": "Double Check Knockdown", "category": "discoveredAttack", "rating": 1080, "fen": "3bk3/2pp1p1p/5P2/8/4N3/8/5PPP/4R1K1 w - - 0 1", "orientation": "white", "solutionLine": ["e4d6", "e8f8", "e1e8"], "prompt": "White to move — unleash an unstoppable Double Check to force Mate in 2!", "hintText": "Even though Black's c7 pawn guards d6, moving your Knight to d6 delivers DOUBLE CHECK (Knight + Rook) — Black cannot capture!", "explanation": "1. Nd6+! is a Double Check — Black's pawn can't capture the Knight because the e1 Rook also checks the King! After 1...Kf8, 2. Re8# finishes the game.", "motifTag": "Double Check"}, {"id": "P29", "number": 29, "title": "Black's Discovered Strike", "category": "discoveredAttack", "rating": 970, "fen": "3r2k1/5ppp/8/8/3b4/8/5PPP/3Q2K1 b - - 0 1", "orientation": "black", "solutionLine": ["d4f2", "g1f2", "d8d1"], "prompt": "Black to move — win White's Queen using a Discovered Attack!", "hintText": "Your d8 Rook eyes White's Queen on d1. Move your d4 Bishop with Check!", "explanation": "1...Bxf2+! checks the King while unleashing your d8 Rook on White's undefended Queen on d1.", "motifTag": "Discovered Attack"}, {"id": "P30", "number": 30, "title": "Bishop Clears the File", "category": "discoveredAttack", "rating": 1020, "fen": "4k3/r2p1ppp/8/4B3/8/8/5PPP/4R1K1 w - - 0 1", "orientation": "white", "solutionLine": ["e5b8", "e8d8", "b8a7"], "prompt": "White to move — uncover a Check to snag Black's Rook on a7!", "hintText": "Slide your e5 Bishop to b8 — it opens Check from your e1 Rook while attacking the a7 Rook!", "explanation": "1. Bb8+! delivers a Discovered Check while attacking a7. Black's own d7 pawn prevents the Rook from blocking on e7, so 2. Bxa7 wins a free Rook.", "motifTag": "Discovered Check"}, {"id": "P31", "number": 31, "title": "Promotion with Check", "category": "endgame", "rating": 860, "fen": "4k3/2P5/4K3/8/8/8/8/8 w - - 0 1", "orientation": "white", "solutionLine": ["c7c8q"], "prompt": "White to move — promote your pawn to deliver immediate Checkmate!", "hintText": "Your King on e6 controls d7, e7, and f7. Crown your pawn on c8!", "explanation": "1. c8=Q# promotes directly into Checkmate because your active King takes away every 7th-rank escape square.", "motifTag": "Promotion Mate"}, {"id": "P32", "number": 32, "title": "Underpromotion Knight Fork!", "category": "endgame", "rating": 1160, "fen": "8/2P1kppp/3q4/8/8/8/5PPP/6K1 w - - 0 1", "orientation": "white", "solutionLine": ["c7c8n", "e7d7", "c8d6"], "prompt": "White to move — DO NOT auto-queen! Underpromote to a Knight to fork Black's King and Queen!", "hintText": "Promote on c8 to a KNIGHT (not a Queen!) — it delivers Check on e7 while attacking the d6 Queen!", "explanation": "1. c8=N+! forks Black's King and Queen simultaneously, winning the Queen next move — one of chess's coolest endgame tricks!", "motifTag": "Knight Underpromotion"}, {"id": "P33", "number": 33, "title": "The Breakthrough Sacrifice", "category": "endgame", "rating": 1120, "fen": "1k6/5ppp/8/5PPP/8/8/4K3/8 w - - 0 1", "orientation": "white", "solutionLine": ["g5g6", "h7g6", "f5f6"], "prompt": "White to move — smash through Black's 3-pawn wall with the famous Pawn Breakthrough!", "hintText": "Sacrifice the middle pawn first with g6! When Black captures, push the opposite wing pawn to create an unstoppable runner.", "explanation": "1. g6! hxg6 2. f6! breaks Black's pawn barrier completely — whichever way Black reacts, one of your remaining pawns races straight to Queen!", "motifTag": "Pawn Breakthrough"}, {"id": "P34", "number": 34, "title": "Opposition Decides", "category": "endgame", "rating": 980, "fen": "8/4k3/8/8/4K3/4P3/8/8 w - - 0 1", "orientation": "white", "solutionLine": ["e4e5", "e7d7", "e5f6"], "prompt": "White to move — seize Direct Opposition with your King, then outflank to the 6th rank!", "hintText": "Step your King straight forward to e5 facing Black's King. When Black steps aside to d7, invade the opposite side on f6!", "explanation": "1. Ke5! grabs Direct Opposition so Black must yield. When Black steps to d7, 2. Kf6! claims the key 6th-rank squares to guarantee promotion.", "motifTag": "Direct Opposition"}, {"id": "P35", "number": 35, "title": "Rook Skewer Promotion", "category": "endgame", "rating": 1060, "fen": "r3k3/1P6/8/8/8/8/8/2R3K1 w - - 0 1", "orientation": "white", "solutionLine": ["c1c8", "a8c8", "b7c8q"], "prompt": "White to move — clear the promotion square with a forcing Rook Check!", "hintText": "Slide your Rook to c8 with Check! Whether Black captures or runs, your b7 pawn promotes to a Queen!", "explanation": "1. Rc8+! skewers the King and Rook — after 1...Rxc8, 2. bxc8=Q+ promotes with Check and wins effortlessly.", "motifTag": "Promotion Skewer"}, {"id": "P36", "number": 36, "title": "Corner Zugzwang Mate", "category": "endgame", "rating": 1020, "fen": "7k/p6p/5K1P/8/8/8/8/6R1 w - - 0 1", "orientation": "white", "solutionLine": ["f6f7", "a7a5", "g1g8"], "prompt": "White to move — set up an unstoppable Zugzwang Checkmate in 2!", "hintText": "Don't rush a check yet! Step your King quietly to f7 to seal Black's King into h8, then finish on g8 next move.", "explanation": "1. Kf7! puts Black in Zugzwang: Black's King and h7 pawn are completely frozen, so after Black moves the a-pawn, 2. Rg8# is Checkmate!", "motifTag": "Endgame Zugzwang"}], "openings": [{"id": "OP01", "name": "Italian Game", "ecoCode": "C50", "side": "white", "styleTag": "Classical & Tactical", "difficulty": "Beginner", "overview": "Chess's oldest and friendliest classical opening. White develops swiftly, targets the vulnerable f7 square, castles early, and strikes the center with c3 and d4.", "keyIdeas": ["Aim your c4 Bishop directly at Black's f7 square.", "Castle Kingside quickly so your Rook can join the e-file.", "Prepare c3 followed by d4 to build a dominant two-pawn center."], "verifiedSteps": [{"id": "OP01-1", "ply": 1, "uci": "e2e4", "san": "e4", "mover": "white", "annotation": "Claim the center immediately and open diagonals for your Queen and f1 Bishop.", "arrows": [["e2", "e4", "coachGreen"]]}, {"id": "OP01-2", "ply": 2, "uci": "e7e5", "san": "e5", "mover": "black", "annotation": "Black mirrors you to fight for equal central space.", "arrows": [["e7", "e5", "tacticGold"]]}, {"id": "OP01-3", "ply": 3, "uci": "g1f3", "san": "Nf3", "mover": "white", "annotation": "Develop your Kingside Knight with tempo by attacking Black's e5 pawn.", "arrows": [["g1", "f3", "coachGreen"], ["f3", "e5", "tacticGold"]]}, {"id": "OP01-4", "ply": 4, "uci": "b8c6", "san": "Nc6", "mover": "black", "annotation": "Black develops a Knight to defend the e5 pawn.", "arrows": [["b8", "c6", "tacticGold"]]}, {"id": "OP01-5", "ply": 5, "uci": "f1c4", "san": "Bc4", "mover": "white", "annotation": "The signature Italian move! Your Bishop targets f7 and clears the path for castling.", "arrows": [["f1", "c4", "coachGreen"], ["c4", "f7", "tacticGold"]]}, {"id": "OP01-6", "ply": 6, "uci": "f8c5", "san": "Bc5", "mover": "black", "annotation": "Black mirrors with the active Giuoco Piano Bishop.", "arrows": [["f8", "c5", "tacticGold"]]}, {"id": "OP01-7", "ply": 7, "uci": "c2c3", "san": "c3", "mover": "white", "annotation": "Prepare to push d4 with pawn support, building a rock-solid central duo.", "arrows": [["c2", "c3", "coachGreen"], ["d2", "d4", "tacticGold"]]}, {"id": "OP01-8", "ply": 8, "uci": "g8f6", "san": "Nf6", "mover": "black", "annotation": "Black counterattacks your e4 pawn while preparing to castle.", "arrows": [["g8", "f6", "tacticGold"]]}, {"id": "OP01-9", "ply": 9, "uci": "d2d4", "san": "d4", "mover": "white", "annotation": "Strike the center! Now White enjoys open lines, easy castling, and brisk piece play.", "arrows": [["d2", "d4", "coachGreen"]]}]}, {"id": "OP02", "name": "London System", "ecoCode": "D02", "side": "white", "styleTag": "Solid & Reliable", "difficulty": "Beginner", "overview": "A rock-solid, easy-to-learn White repertoire against almost anything Black plays. White builds an unshakeable triangle of pawns (c3-d4-e3) with an active dark-squared Bishop outside the chain.", "keyIdeas": ["Bring your c1 Bishop out to f4 BEFORE closing the diagonal with e3.", "Build the sturdy c3–d4–e3 pawn pyramid supporting your center.", "Plant a Knight on e5 later and launch a Kingside attack."], "verifiedSteps": [{"id": "OP02-1", "ply": 1, "uci": "d2d4", "san": "d4", "mover": "white", "annotation": "Stake a firm claim on the d4 square and open your dark-squared Bishop.", "arrows": [["d2", "d4", "coachGreen"]]}, {"id": "OP02-2", "ply": 2, "uci": "d7d5", "san": "d5", "mover": "black", "annotation": "Black meets you head-on in the center.", "arrows": [["d7", "d5", "tacticGold"]]}, {"id": "OP02-3", "ply": 3, "uci": "c1f4", "san": "Bf4", "mover": "white", "annotation": "The hallmark London move! Activate your Bishop outside the pawn chain right away.", "arrows": [["c1", "f4", "coachGreen"]]}, {"id": "OP02-4", "ply": 4, "uci": "g8f6", "san": "Nf6", "mover": "black", "annotation": "Black develops a Knight and controls the e4 square.", "arrows": [["g8", "f6", "tacticGold"]]}, {"id": "OP02-5", "ply": 5, "uci": "e2e3", "san": "e3", "mover": "white", "annotation": "Reinforce d4 and open your light-squared Bishop's diagonal.", "arrows": [["e2", "e3", "coachGreen"]]}, {"id": "OP02-6", "ply": 6, "uci": "e7e6", "san": "e6", "mover": "black", "annotation": "Black shores up d5 and frees their dark-squared Bishop.", "arrows": [["e7", "e6", "tacticGold"]]}, {"id": "OP02-7", "ply": 7, "uci": "g1f3", "san": "Nf3", "mover": "white", "annotation": "Develop your Kingside Knight toward the strong e5 outpost.", "arrows": [["g1", "f3", "coachGreen"]]}, {"id": "OP02-8", "ply": 8, "uci": "c7c5", "san": "c5", "mover": "black", "annotation": "Black challenges your d4 center from the side.", "arrows": [["c7", "c5", "tacticGold"]]}, {"id": "OP02-9", "ply": 9, "uci": "c2c3", "san": "c3", "mover": "white", "annotation": "Complete the classic London pyramid! Now d4 is doubly fortified and your pieces flow smoothly.", "arrows": [["c2", "c3", "coachGreen"]]}]}, {"id": "OP03", "name": "Queen's Gambit", "ecoCode": "D30", "side": "white", "styleTag": "Strategic & Dominant", "difficulty": "Club Foundation", "overview": "Not a true sacrifice — White offers the c4 flank pawn to deflect Black's central d5 pawn away and seize overwhelming central space.", "keyIdeas": ["Challenge Black's d5 pawn immediately with 2. c4.", "If Black captures dxc4, White easily regains the pawn while dominating e4.", "Develop Nc3 and Bg5 to pin Black's f6 Knight and pressure d5."], "verifiedSteps": [{"id": "OP03-1", "ply": 1, "uci": "d2d4", "san": "d4", "mover": "white", "annotation": "Control the center and protect the d4 square with your Queen.", "arrows": [["d2", "d4", "coachGreen"]]}, {"id": "OP03-2", "ply": 2, "uci": "d7d5", "san": "d5", "mover": "black", "annotation": "Black plants a central pawn on d5.", "arrows": [["d7", "d5", "tacticGold"]]}, {"id": "OP03-3", "ply": 3, "uci": "c2c4", "san": "c4", "mover": "white", "annotation": "The Queen's Gambit! Offer a flank pawn to undermine Black's central anchor.", "arrows": [["c2", "c4", "coachGreen"], ["c4", "d5", "tacticGold"]]}, {"id": "OP03-4", "ply": 4, "uci": "e7e6", "san": "e6", "mover": "black", "annotation": "Black plays the Queen's Gambit Declined, backing up d5 solidly.", "arrows": [["e7", "e6", "tacticGold"]]}, {"id": "OP03-5", "ply": 5, "uci": "b1c3", "san": "Nc3", "mover": "white", "annotation": "Develop your Knight and add a second attacker against d5.", "arrows": [["b1", "c3", "coachGreen"], ["c3", "d5", "tacticGold"]]}, {"id": "OP03-6", "ply": 6, "uci": "g8f6", "san": "Nf6", "mover": "black", "annotation": "Black develops and adds another defender to d5.", "arrows": [["g8", "f6", "tacticGold"]]}, {"id": "OP03-7", "ply": 7, "uci": "c1g5", "san": "Bg5", "mover": "white", "annotation": "Pin Black's Knight to the Queen — a classic indirect blow against d5!", "arrows": [["c1", "g5", "coachGreen"], ["g5", "d8", "tacticGold"]]}, {"id": "OP03-8", "ply": 8, "uci": "f8e7", "san": "Be7", "mover": "black", "annotation": "Black unpins calmly and prepares to castle.", "arrows": [["f8", "e7", "tacticGold"]]}, {"id": "OP03-9", "ply": 9, "uci": "e2e3", "san": "e3", "mover": "white", "annotation": "Solidify your center and free your f1 Bishop to recapture on c4.", "arrows": [["e2", "e3", "coachGreen"]]}]}, {"id": "OP04", "name": "Ruy Lopez (Spanish)", "ecoCode": "C78", "side": "white", "styleTag": "Rich & Strategic", "difficulty": "Intermediate", "overview": "The favorite weapon of World Champions for centuries. White's Bishop on b5 pressures the c6 Knight that defends Black's e5 center, generating lasting positional pressure.", "keyIdeas": ["Pressure Black's c6 defender with 3. Bb5.", "Tuck the Bishop safely back to a4 and b3 after ...a6 so it keeps slicing toward f7.", "Castle early, play Re1, c3, and build a classic central push with d4."], "verifiedSteps": [{"id": "OP04-1", "ply": 1, "uci": "e2e4", "san": "e4", "mover": "white", "annotation": "Open with the King's pawn to claim central space.", "arrows": [["e2", "e4", "coachGreen"]]}, {"id": "OP04-2", "ply": 2, "uci": "e7e5", "san": "e5", "mover": "black", "annotation": "Black establishes a symmetrical foothold on e5.", "arrows": [["e7", "e5", "tacticGold"]]}, {"id": "OP04-3", "ply": 3, "uci": "g1f3", "san": "Nf3", "mover": "white", "annotation": "Develop your Knight and attack e5.", "arrows": [["g1", "f3", "coachGreen"]]}, {"id": "OP04-4", "ply": 4, "uci": "b8c6", "san": "Nc6", "mover": "black", "annotation": "Black defends e5 with the c6 Knight.", "arrows": [["b8", "c6", "tacticGold"]]}, {"id": "OP04-5", "ply": 5, "uci": "f1b5", "san": "Bb5", "mover": "white", "annotation": "The Ruy Lopez! Pressure the defender of e5 immediately.", "arrows": [["f1", "b5", "coachGreen"], ["b5", "c6", "tacticGold"]]}, {"id": "OP04-6", "ply": 6, "uci": "a7a6", "san": "a6", "mover": "black", "annotation": "Morphy's Defense — Black questions your Bishop right away.", "arrows": [["a7", "a6", "tacticGold"]]}, {"id": "OP04-7", "ply": 7, "uci": "b5a4", "san": "Ba4", "mover": "white", "annotation": "Preserve your valuable light-squared Bishop while maintaining pressure on the diagonal.", "arrows": [["b5", "a4", "coachGreen"]]}, {"id": "OP04-8", "ply": 8, "uci": "g8f6", "san": "Nf6", "mover": "black", "annotation": "Black develops actively and attacks e4.", "arrows": [["g8", "f6", "tacticGold"]]}, {"id": "OP04-9", "ply": 9, "uci": "e1g1", "san": "O-O", "mover": "white", "annotation": "Castle immediately! If Black grabs Nxe4, Re1 wins back the pawn with a dangerous pin.", "arrows": [["e1", "g1", "coachGreen"]]}]}, {"id": "OP05", "name": "Sicilian Defense", "ecoCode": "B50", "side": "black", "styleTag": "Dynamic & Fighting", "difficulty": "Intermediate", "overview": "Black's sharpest and highest-scoring reply to 1. e4! Instead of copying White symmetrically, 1...c5 fights for d4 with a flank pawn and promises an extra central pawn plus an open c-file.", "keyIdeas": ["Trade your flank c-pawn for White's central d-pawn to gain a central majority.", "Use the half-open c-file for your Rook and counterattack on the Queenside.", "Develop ...Nf6 and ...Nc6 to contest the central e4 and d4 squares."], "verifiedSteps": [{"id": "OP05-1", "ply": 1, "uci": "e2e4", "san": "e4", "mover": "white", "annotation": "White opens with the King's pawn.", "arrows": [["e2", "e4", "tacticGold"]]}, {"id": "OP05-2", "ply": 2, "uci": "c7c5", "san": "c5", "mover": "black", "annotation": "The Sicilian Defense! Fight asymmetrically for d4 with a wing pawn.", "arrows": [["c7", "c5", "coachGreen"], ["c5", "d4", "tacticGold"]]}, {"id": "OP05-3", "ply": 3, "uci": "g1f3", "san": "Nf3", "mover": "white", "annotation": "White develops and prepares to push d4.", "arrows": [["g1", "f3", "tacticGold"]]}, {"id": "OP05-4", "ply": 4, "uci": "d7d6", "san": "d6", "mover": "black", "annotation": "Control e5 and clear the diagonal for your light-squared Bishop.", "arrows": [["d7", "d6", "coachGreen"]]}, {"id": "OP05-5", "ply": 5, "uci": "d2d4", "san": "d4", "mover": "white", "annotation": "White opens the center in the Open Sicilian.", "arrows": [["d2", "d4", "tacticGold"]]}, {"id": "OP05-6", "ply": 6, "uci": "c5d4", "san": "cxd4", "mover": "black", "annotation": "Trade your side pawn for White's central d-pawn — great structural bargain!", "arrows": [["c5", "d4", "coachGreen"]]}, {"id": "OP05-7", "ply": 7, "uci": "f3d4", "san": "Nxd4", "mover": "white", "annotation": "White recaptures centrally with the Knight.", "arrows": [["f3", "d4", "tacticGold"]]}, {"id": "OP05-8", "ply": 8, "uci": "g8f6", "san": "Nf6", "mover": "black", "annotation": "Develop with tempo by attacking White's e4 pawn!", "arrows": [["g8", "f6", "coachGreen"], ["f6", "e4", "tacticGold"]]}, {"id": "OP05-9", "ply": 9, "uci": "b1c3", "san": "Nc3", "mover": "white", "annotation": "White defends e4, and Black is ready for dynamic counterplay.", "arrows": [["b1", "c3", "tacticGold"]]}, {"id": "OP05-10", "ply": 10, "uci": "a7a6", "san": "a6", "mover": "black", "annotation": "The Najdorf signature move! Stops Nb5/Bb5 and prepares ...e5 or ...b5 expansion.", "arrows": [["a7", "a6", "coachGreen"]]}]}, {"id": "OP06", "name": "French Defense", "ecoCode": "C11", "side": "black", "styleTag": "Resilient & Counterattacking", "difficulty": "Club Foundation", "overview": "A rock-solid fortress for Black against 1. e4. Black prepares ...d5 safely on move 2, then counterattacks the base of White's pawn chain with ...c5!", "keyIdeas": ["Back up ...d5 with 1...e6 so you never get chased off the center.", "Keep your f7 square safely closed against White's light-squared Bishop.", "Strike White's d4 pawn chain with ...c5 later to seize the initiative."], "verifiedSteps": [{"id": "OP06-1", "ply": 1, "uci": "e2e4", "san": "e4", "mover": "white", "annotation": "White stakes out the e4 center.", "arrows": [["e2", "e4", "tacticGold"]]}, {"id": "OP06-2", "ply": 2, "uci": "e7e6", "san": "e6", "mover": "black", "annotation": "The French Defense! Quietly prepares a rock-solid ...d5 push.", "arrows": [["e7", "e6", "coachGreen"]]}, {"id": "OP06-3", "ply": 3, "uci": "d2d4", "san": "d4", "mover": "white", "annotation": "White claims the full two-pawn center.", "arrows": [["d2", "d4", "tacticGold"]]}, {"id": "OP06-4", "ply": 4, "uci": "d7d5", "san": "d5", "mover": "black", "annotation": "Challenge White's e4 pawn right away with full pawn backing!", "arrows": [["d7", "d5", "coachGreen"], ["d5", "e4", "tacticGold"]]}, {"id": "OP06-5", "ply": 5, "uci": "b1c3", "san": "Nc3", "mover": "white", "annotation": "White defends e4 and develops a Knight.", "arrows": [["b1", "c3", "tacticGold"]]}, {"id": "OP06-6", "ply": 6, "uci": "g8f6", "san": "Nf6", "mover": "black", "annotation": "Add a second attacker against White's e4 pawn!", "arrows": [["g8", "f6", "coachGreen"], ["f6", "e4", "tacticGold"]]}, {"id": "OP06-7", "ply": 7, "uci": "c1g5", "san": "Bg5", "mover": "white", "annotation": "White pins your Knight to the Queen.", "arrows": [["c1", "g5", "tacticGold"]]}, {"id": "OP06-8", "ply": 8, "uci": "f8e7", "san": "Be7", "mover": "black", "annotation": "Calmly break the pin and prepare Kingside castling.", "arrows": [["f8", "e7", "coachGreen"]]}]}, {"id": "OP07", "name": "Caro-Kann Defense", "ecoCode": "B18", "side": "black", "styleTag": "Clean & Positional", "difficulty": "Beginner", "overview": "One of the cleanest, safest defenses against 1. e4. Unlike the French Defense, 1...c6 keeps your c8 Bishop completely FREE to develop actively to f5!", "keyIdeas": ["Prepare ...d5 with 1...c6 so your c8 light-squared Bishop never gets trapped.", "Trade on e4 and bring your Bishop out to f5 BEFORE playing ...e6.", "Enjoy a sturdy pawn structure with zero structural weaknesses in endgames."], "verifiedSteps": [{"id": "OP07-1", "ply": 1, "uci": "e2e4", "san": "e4", "mover": "white", "annotation": "White claims central space with 1. e4.", "arrows": [["e2", "e4", "tacticGold"]]}, {"id": "OP07-2", "ply": 2, "uci": "c7c6", "san": "c6", "mover": "black", "annotation": "The Caro-Kann! Supports ...d5 while leaving your c8 Bishop wide open.", "arrows": [["c7", "c6", "coachGreen"]]}, {"id": "OP07-3", "ply": 3, "uci": "d2d4", "san": "d4", "mover": "white", "annotation": "White builds a broad central pawn duo.", "arrows": [["d2", "d4", "tacticGold"]]}, {"id": "OP07-4", "ply": 4, "uci": "d7d5", "san": "d5", "mover": "black", "annotation": "Strike the center immediately with full pawn support.", "arrows": [["d7", "d5", "coachGreen"], ["d5", "e4", "tacticGold"]]}, {"id": "OP07-5", "ply": 5, "uci": "b1c3", "san": "Nc3", "mover": "white", "annotation": "White develops and protects the e4 pawn.", "arrows": [["b1", "c3", "tacticGold"]]}, {"id": "OP07-6", "ply": 6, "uci": "d5e4", "san": "dxe4", "mover": "black", "annotation": "Capture on e4 to open clean lines for your pieces.", "arrows": [["d5", "e4", "coachGreen"]]}, {"id": "OP07-7", "ply": 7, "uci": "c3e4", "san": "Nxe4", "mover": "white", "annotation": "White recaptures with the Knight.", "arrows": [["c3", "e4", "tacticGold"]]}, {"id": "OP07-8", "ply": 8, "uci": "c8f5", "san": "Bf5", "mover": "black", "annotation": "The golden Caro-Kann move! Develop your Bishop outside the pawn chain while attacking the Knight!", "arrows": [["c8", "f5", "coachGreen"], ["f5", "e4", "tacticGold"]]}]}, {"id": "OP08", "name": "King's Indian Defense", "ecoCode": "E60", "side": "black", "styleTag": "Hypermodern & Fierce", "difficulty": "Intermediate", "overview": "A fierce, flexible weapon against 1. d4. Black invites White to build a big center, fianchettoes a laser-beam Bishop on g7, castles swiftly, and detonates the center with ...e5!", "keyIdeas": ["Fianchetto your dark-squared Bishop on g7 to slice across the entire board.", "Castle Kingside by move 5 for instant King safety.", "Counterattack White's center with ...e5 or ...c5 once fully developed."], "verifiedSteps": [{"id": "OP08-1", "ply": 1, "uci": "d2d4", "san": "d4", "mover": "white", "annotation": "White opens with the Queen's pawn.", "arrows": [["d2", "d4", "tacticGold"]]}, {"id": "OP08-2", "ply": 2, "uci": "g8f6", "san": "Nf6", "mover": "black", "annotation": "Flexible development — stops e4 immediately and waits to see White's plan.", "arrows": [["g8", "f6", "coachGreen"]]}, {"id": "OP08-3", "ply": 3, "uci": "c2c4", "san": "c4", "mover": "white", "annotation": "White expands on the Queenside.", "arrows": [["c2", "c4", "tacticGold"]]}, {"id": "OP08-4", "ply": 4, "uci": "g7g6", "san": "g6", "mover": "black", "annotation": "Prepare to fianchetto your dark-squared Bishop on the long h8–a1 diagonal!", "arrows": [["g7", "g6", "coachGreen"]]}, {"id": "OP08-5", "ply": 5, "uci": "b1c3", "san": "Nc3", "mover": "white", "annotation": "White prepares to occupy e4.", "arrows": [["b1", "c3", "tacticGold"]]}, {"id": "OP08-6", "ply": 6, "uci": "f8g7", "san": "Bg7", "mover": "black", "annotation": "Your Dragon Bishop aims straight through the heart of White's position!", "arrows": [["f8", "g7", "coachGreen"], ["g7", "a1", "tacticGold"]]}, {"id": "OP08-7", "ply": 7, "uci": "e2e4", "san": "e4", "mover": "white", "annotation": "White builds a massive central pawn wall.", "arrows": [["e2", "e4", "tacticGold"]]}, {"id": "OP08-8", "ply": 8, "uci": "d7d6", "san": "d6", "mover": "black", "annotation": "Block e5 and prepare to strike back with ...e5!", "arrows": [["d7", "d6", "coachGreen"]]}, {"id": "OP08-9", "ply": 9, "uci": "g1f3", "san": "Nf3", "mover": "white", "annotation": "White develops cleanly.", "arrows": [["g1", "f3", "tacticGold"]]}, {"id": "OP08-10", "ply": 10, "uci": "e8g8", "san": "O-O", "mover": "black", "annotation": "Castle early! Your King is safe behind g6-Bg7 and you're ready to strike with ...e5.", "arrows": [["e8", "g8", "coachGreen"]]}]}]};
+
+const THEMES = {
+  walnutMaple: { name: "Walnut & Maple", sub: "Warm hand-oiled walnut and golden maple", light: "#F0DAB7", dark: "#B58662", frame: "#472C1C" },
+  tournamentFelt: { name: "Tournament Green", sub: "Classic club green and cream ivory", light: "#EEEED2", dark: "#719457", frame: "#2E412A" },
+  oliveBirch: { name: "Olive & Birch", sub: "Soft Nordic birch with rich olive wood", light: "#F3E8D0", dark: "#8F7558", frame: "#413427" }
+};
+
+const CHAPTERS = [
+  { id: "pieces", num: 1, title: "Meet the Pieces", sub: "How every piece moves, captures, and controls space", level: "Beginner", icon: "♟" },
+  { id: "specialRules", num: 2, title: "Special Rules & Check", sub: "Check defense, castling, en passant, and promotion", level: "Beginner", icon: "🛡" },
+  { id: "checkmates", num: 3, title: "Essential Checkmates", sub: "Classic mating patterns every chess player must know", level: "Club Foundation", icon: "♛" },
+  { id: "tactics", num: 4, title: "Core Tactics", sub: "Forks, pins, skewers, discoveries, and deflection", level: "Club Foundation", icon: "⚡" },
+  { id: "openings", num: 5, title: "Opening Mastery", sub: "Center control, rapid development, and King safety", level: "Intermediate", icon: "🧭" },
+  { id: "endgames", num: 6, title: "Winning Endgames", sub: "Opposition, passed pawns, and clean conversions", level: "Intermediate", icon: "🏁" }
+];
+
+const PUZZLE_CATS = [
+  { id: "mateIn1", title: "Mate in 1" },
+  { id: "mateIn2", title: "Mate in 2" },
+  { id: "fork", title: "Forks" },
+  { id: "pinAndSkewer", title: "Pins & Skewers" },
+  { id: "discoveredAttack", title: "Discovered Attacks" },
+  { id: "endgame", title: "Endgame Tactics" }
+];
+
+const BOTS = [
+  { id: "pip", name: "Pip", elo: 650, depth: 1, tag: "Friendly Beginner — gentle openings to practice tactics." },
+  { id: "clara", name: "Clara", elo: 1050, depth: 2, tag: "Club Novice — develops naturally and takes hanging pieces." },
+  { id: "arthur", name: "Coach Arthur", elo: 1400, depth: 3, tag: "Academy Tactician — spots forks, pins, and checkmates." },
+  { id: "elena", name: "Master Elena", elo: 1750, depth: 3, tag: "Senior Master — sharp tactics and classical openings." }
+];
+
+const DRILLS = [
+  { id: "standard", title: "Standard Full Game", fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", side: "w", goal: "Play a complete game from move 1 with Coach Arthur's live hints." },
+  { id: "kq", title: "Queen & King Checkmate", fen: "8/8/4k3/8/8/8/3Q4/4K3 w - - 0 1", side: "w", goal: "Box the lone King to the edge and deliver checkmate without stalemate." },
+  { id: "kr", title: "Rook & King Checkmate", fen: "8/8/3k4/8/8/8/7R/4K3 w - - 0 1", side: "w", goal: "Use your Rook fence and King opposition to mate on the edge." },
+  { id: "rr", title: "Two Rooks Ladder Mate", fen: "8/8/8/4k3/8/8/R6R/4K3 w - - 0 1", side: "w", goal: "Leapfrog your two Rooks rank by rank to the back edge." },
+  { id: "kp", title: "King & Pawn Promotion", fen: "8/8/4k3/8/4K3/4P3/8/8 w - - 0 1", side: "w", goal: "Lead with your King, gain opposition, and promote to a Queen." }
+];
+
+// ============================================================
+// Web Audio Wooden Acoustics
+// ============================================================
+let audioCtx = null;
+function playSound(kind) {
+  if (!progress.sound) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const now = audioCtx.currentTime;
+    const playTone = (freq, dur, vol, delay = 0, type = "sine") => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now + delay);
+      gain.gain.setValueAtTime(vol, now + delay);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + delay + dur);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(now + delay); osc.stop(now + delay + dur);
+    };
+    if (kind === "move") { playTone(215, 0.065, 0.22); playTone(440, 0.03, 0.08); }
+    else if (kind === "capture") { playTone(165, 0.09, 0.28); playTone(290, 0.07, 0.16, 0.02); }
+    else if (kind === "check") { playTone(659, 0.2, 0.16); playTone(988, 0.18, 0.09); }
+    else if (kind === "success") { playTone(523, 0.22, 0.16, 0); playTone(659, 0.22, 0.16, 0.08); playTone(784, 0.3, 0.18, 0.16); }
+    else if (kind === "error") { playTone(160, 0.14, 0.18, 0, "triangle"); }
+  } catch(e) {}
+}
+
+// ============================================================
+// Pure JS FIDE Chess Engine
+// ============================================================
+const FILES = "abcdefgh";
+const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+const PIECE_VAL = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000 };
+const PIECE_PTS = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+
+function sqIdx(alg) { return (parseInt(alg[1], 10) - 1) * 8 + FILES.indexOf(alg[0]); }
+function algOf(idx) { return FILES[idx % 8] + (Math.floor(idx / 8) + 1); }
+function colorOf(pc) { return pc === pc.toUpperCase() ? "w" : "b"; }
+
+function parseFEN(fen) {
+  const parts = fen.trim().split(/\s+/);
+  const board = new Array(64).fill(null);
+  const ranks = parts[0].split("/");
+  for (let ri = 0; ri < 8; ri++) {
+    const rank = 7 - ri;
+    let f = 0;
+    for (const ch of ranks[ri]) {
+      if (ch >= "1" && ch <= "8") f += parseInt(ch, 10);
+      else { board[rank * 8 + f] = ch; f++; }
+    }
+  }
+  return {
+    board,
+    turn: parts[1],
+    castling: parts[2] === "-" ? "" : parts[2],
+    ep: parts[3] === "-" ? null : sqIdx(parts[3]),
+    halfmove: parseInt(parts[4] || "0", 10),
+    fullmove: parseInt(parts[5] || "1", 10)
+  };
+}
+
+function toFEN(pos) {
+  const ranks = [];
+  for (let r = 7; r >= 0; r--) {
+    let s = "", emp = 0;
+    for (let f = 0; f < 8; f++) {
+      const pc = pos.board[r * 8 + f];
+      if (!pc) emp++;
+      else { if (emp) { s += emp; emp = 0; } s += pc; }
+    }
+    if (emp) s += emp;
+    ranks.push(s);
+  }
+  return `${ranks.join("/")} ${pos.turn} ${pos.castling || "-"} ${pos.ep !== null ? algOf(pos.ep) : "-"} ${pos.halfmove} ${pos.fullmove}`;
+}
+
+function kingSq(pos, side) {
+  const target = side === "w" ? "K" : "k";
+  return pos.board.indexOf(target);
+}
+
+function isAttacked(pos, sq, attacker) {
+  const tf = sq % 8, tr = Math.floor(sq / 8);
+  const pr = attacker === "w" ? tr - 1 : tr + 1;
+  const pawn = attacker === "w" ? "P" : "p";
+  if (pr >= 0 && pr < 8) {
+    for (const df of [-1, 1]) {
+      const pf = tf + df;
+      if (pf >= 0 && pf < 8 && pos.board[pr * 8 + pf] === pawn) return true;
+    }
+  }
+  const knight = attacker === "w" ? "N" : "n";
+  for (const [df, dr] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
+    const nf = tf + df, nr = tr + dr;
+    if (nf >= 0 && nf < 8 && nr >= 0 && nr < 8 && pos.board[nr * 8 + nf] === knight) return true;
+  }
+  const king = attacker === "w" ? "K" : "k";
+  for (let df = -1; df <= 1; df++) for (let dr = -1; dr <= 1; dr++) {
+    if (!df && !dr) continue;
+    const kf = tf + df, kr = tr + dr;
+    if (kf >= 0 && kf < 8 && kr >= 0 && kr < 8 && pos.board[kr * 8 + kf] === king) return true;
+  }
+  const rq = attacker === "w" ? ["R","Q"] : ["r","q"];
+  for (const [df, dr] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+    let f = tf + df, r = tr + dr;
+    while (f >= 0 && f < 8 && r >= 0 && r < 8) {
+      const pc = pos.board[r * 8 + f];
+      if (pc) { if (rq.includes(pc)) return true; break; }
+      f += df; r += dr;
+    }
+  }
+  const bq = attacker === "w" ? ["B","Q"] : ["b","q"];
+  for (const [df, dr] of [[1,1],[1,-1],[-1,1],[-1,-1]]) {
+    let f = tf + df, r = tr + dr;
+    while (f >= 0 && f < 8 && r >= 0 && r < 8) {
+      const pc = pos.board[r * 8 + f];
+      if (pc) { if (bq.includes(pc)) return true; break; }
+      f += df; r += dr;
+    }
+  }
+  return false;
+}
+
+function inCheck(pos, side) {
+  const k = kingSq(pos, side);
+  return k >= 0 && isAttacked(pos, k, side === "w" ? "b" : "w");
+}
+
+function applyMove(pos, m) {
+  const nxt = {
+    board: pos.board.slice(),
+    turn: pos.turn === "w" ? "b" : "w",
+    castling: pos.castling,
+    ep: null,
+    halfmove: pos.halfmove + 1,
+    fullmove: pos.turn === "b" ? pos.fullmove + 1 : pos.fullmove
+  };
+  const pc = pos.board[m.from];
+  const cap = pos.board[m.to] !== null || m.isEP;
+  nxt.board[m.from] = null;
+  if (m.isEP) {
+    const cr = Math.floor(m.to / 8) + (pos.turn === "w" ? -1 : 1);
+    nxt.board[cr * 8 + (m.to % 8)] = null;
+  }
+  nxt.board[m.to] = m.promo ? (pos.turn === "w" ? m.promo.toUpperCase() : m.promo) : pc;
+  if (m.isCastle) {
+    const hr = pos.turn === "w" ? 0 : 7;
+    if (m.to % 8 === 6) { nxt.board[hr*8+5] = nxt.board[hr*8+7]; nxt.board[hr*8+7] = null; }
+    else { nxt.board[hr*8+3] = nxt.board[hr*8+0]; nxt.board[hr*8+0] = null; }
+  }
+  if (pc === "K") nxt.castling = nxt.castling.replace(/[KQ]/g, "");
+  if (pc === "k") nxt.castling = nxt.castling.replace(/[kq]/g, "");
+  if (m.from === 0 || m.to === 0) nxt.castling = nxt.castling.replace("Q", "");
+  if (m.from === 7 || m.to === 7) nxt.castling = nxt.castling.replace("K", "");
+  if (m.from === 56 || m.to === 56) nxt.castling = nxt.castling.replace("q", "");
+  if (m.from === 63 || m.to === 63) nxt.castling = nxt.castling.replace("k", "");
+  if (pc.toLowerCase() === "p" && Math.abs(Math.floor(m.to/8) - Math.floor(m.from/8)) === 2) {
+    nxt.ep = ((Math.floor(m.to/8) + Math.floor(m.from/8)) / 2) * 8 + (m.from % 8);
+  }
+  if (pc.toLowerCase() === "p" || cap) nxt.halfmove = 0;
+  return nxt;
+}
+
+function uciOf(m) { return algOf(m.from) + algOf(m.to) + (m.promo || ""); }
+
+function legalMoves(pos, fromFilter = null) {
+  const side = pos.turn, enemy = side === "w" ? "b" : "w";
+  const moves = [];
+  const start = fromFilter !== null ? fromFilter : 0;
+  const end = fromFilter !== null ? fromFilter + 1 : 64;
+  for (let i = start; i < end; i++) {
+    const pc = pos.board[i];
+    if (!pc || colorOf(pc) !== side) continue;
+    const f = i % 8, r = Math.floor(i / 8), pt = pc.toLowerCase();
+    const pseudo = [];
+    if (pt === "p") {
+      const d = side === "w" ? 1 : -1, sr = side === "w" ? 1 : 6, pr = side === "w" ? 7 : 0;
+      const nr = r + d;
+      if (nr >= 0 && nr < 8 && !pos.board[nr * 8 + f]) {
+        if (nr === pr) for (const p of ["q","r","b","n"]) pseudo.push({ from: i, to: nr*8+f, promo: p });
+        else {
+          pseudo.push({ from: i, to: nr*8+f });
+          if (r === sr && !pos.board[(r + 2*d)*8 + f]) pseudo.push({ from: i, to: (r + 2*d)*8 + f });
+        }
+      }
+      for (const df of [-1, 1]) {
+        const nf = f + df;
+        if (nf >= 0 && nf < 8 && nr >= 0 && nr < 8) {
+          const dest = nr * 8 + nf, occ = pos.board[dest];
+          if (occ && colorOf(occ) === enemy) {
+            if (nr === pr) for (const p of ["q","r","b","n"]) pseudo.push({ from: i, to: dest, promo: p });
+            else pseudo.push({ from: i, to: dest });
+          } else if (pos.ep === dest) pseudo.push({ from: i, to: dest, isEP: true });
+        }
+      }
+    } else if (pt === "n") {
+      for (const [df, dr] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
+        const nf = f + df, nr = r + dr;
+        if (nf >= 0 && nf < 8 && nr >= 0 && nr < 8) {
+          const dest = nr * 8 + nf, occ = pos.board[dest];
+          if (!occ || colorOf(occ) === enemy) pseudo.push({ from: i, to: dest });
+        }
+      }
+    } else if (pt === "b" || pt === "r" || pt === "q") {
+      const dirs = [];
+      if (pt !== "b") dirs.push([1,0],[-1,0],[0,1],[0,-1]);
+      if (pt !== "r") dirs.push([1,1],[1,-1],[-1,1],[-1,-1]);
+      for (const [df, dr] of dirs) {
+        let nf = f + df, nr = r + dr;
+        while (nf >= 0 && nf < 8 && nr >= 0 && nr < 8) {
+          const dest = nr * 8 + nf, occ = pos.board[dest];
+          if (!occ) pseudo.push({ from: i, to: dest });
+          else { if (colorOf(occ) === enemy) pseudo.push({ from: i, to: dest }); break; }
+          nf += df; nr += dr;
+        }
+      }
+    } else if (pt === "k") {
+      for (let df = -1; df <= 1; df++) for (let dr = -1; dr <= 1; dr++) {
+        if (!df && !dr) continue;
+        const nf = f + df, nr = r + dr;
+        if (nf >= 0 && nf < 8 && nr >= 0 && nr < 8) {
+          const dest = nr * 8 + nf, occ = pos.board[dest];
+          if (!occ || colorOf(occ) === enemy) pseudo.push({ from: i, to: dest });
+        }
+      }
+      const hr = side === "w" ? 0 : 7;
+      if (f === 4 && r === hr && !isAttacked(pos, i, enemy)) {
+        const ks = side === "w" ? "K" : "k", qs = side === "w" ? "Q" : "q", rk = side === "w" ? "R" : "r";
+        if (pos.castling.includes(ks) && !pos.board[hr*8+5] && !pos.board[hr*8+6] && pos.board[hr*8+7] === rk &&
+            !isAttacked(pos, hr*8+5, enemy) && !isAttacked(pos, hr*8+6, enemy)) {
+          pseudo.push({ from: i, to: hr*8+6, isCastle: true });
+        }
+        if (pos.castling.includes(qs) && !pos.board[hr*8+3] && !pos.board[hr*8+2] && !pos.board[hr*8+1] && pos.board[hr*8+0] === rk &&
+            !isAttacked(pos, hr*8+3, enemy) && !isAttacked(pos, hr*8+2, enemy)) {
+          pseudo.push({ from: i, to: hr*8+2, isCastle: true });
+        }
+      }
+    }
+    for (const m of pseudo) {
+      const nxt = applyMove(pos, m);
+      const k = kingSq(nxt, side);
+      if (k < 0 || !isAttacked(nxt, k, enemy)) moves.push(m);
+    }
+  }
+  return moves;
+}
+
+function findMoveByUCI(pos, uci) {
+  const all = legalMoves(pos);
+  return all.find(m => uciOf(m) === uci) || (uci.length === 4 ? all.find(m => uciOf(m) === uci + "q") : null);
+}
+
+function sanOf(pos, m) {
+  const pc = pos.board[m.from], nxt = applyMove(pos, m);
+  const chk = inCheck(nxt, nxt.turn), mate = chk && legalMoves(nxt).length === 0;
+  const suf = mate ? "#" : (chk ? "+" : "");
+  if (m.isCastle) return (m.to % 8 === 6 ? "O-O" : "O-O-O") + suf;
+  const cap = pos.board[m.to] !== null || m.isEP, pt = pc.toLowerCase();
+  if (pt === "p") {
+    return (cap ? FILES[m.from % 8] + "x" : "") + algOf(m.to) + (m.promo ? "=" + m.promo.toUpperCase() : "") + suf;
+  }
+  const amb = legalMoves(pos).filter(o => o.from !== m.from && o.to === m.to && pos.board[o.from] === pc);
+  let dis = "";
+  if (amb.length) {
+    if (!amb.some(o => o.from % 8 === m.from % 8)) dis = FILES[m.from % 8];
+    else if (!amb.some(o => Math.floor(o.from/8) === Math.floor(m.from/8))) dis = String(Math.floor(m.from/8)+1);
+    else dis = algOf(m.from);
+  }
+  return pt.toUpperCase() + dis + (cap ? "x" : "") + algOf(m.to) + suf;
+}
+
+function gameStatus(pos) {
+  const moves = legalMoves(pos), chk = inCheck(pos, pos.turn);
+  if (!moves.length) return chk ? { terminal: true, winner: pos.turn === "w" ? "b" : "w", text: `Checkmate — ${pos.turn === "w" ? "Black" : "White"} Wins!` } : { terminal: true, winner: null, text: "Draw by Stalemate" };
+  if (pos.halfmove >= 100) return { terminal: true, winner: null, text: "Draw — 50-Move Rule" };
+  return { terminal: false, check: chk, text: chk ? `${pos.turn === "w" ? "White" : "Black"} in Check` : "In Progress" };
+}
+
+// ============================================================
+// Alpha-Beta AI + Coach Hint
+// ============================================================
+const PST_CENTER = [
+  -20,-10,-10,-10,-10,-10,-10,-20,
+  -10,  0,  4,  6,  6,  4,  0,-10,
+  -10,  4, 12, 16, 16, 12,  4,-10,
+  -10,  6, 16, 24, 24, 16,  6,-10,
+  -10,  6, 16, 24, 24, 16,  6,-10,
+  -10,  4, 12, 16, 16, 12,  4,-10,
+  -10,  0,  4,  6,  6,  4,  0,-10,
+  -20,-10,-10,-10,-10,-10,-10,-20
+];
+
+function evaluate(pos) {
+  let score = 0;
+  for (let i = 0; i < 64; i++) {
+    const pc = pos.board[i];
+    if (!pc) continue;
+    const isW = pc === pc.toUpperCase(), pt = pc.toLowerCase();
+    const r = Math.floor(i / 8), f = i % 8;
+    const pstIdx = isW ? (7 - r) * 8 + f : r * 8 + f;
+    let bonus = pt === "k" ? 0 : PST_CENTER[pstIdx];
+    if (pt === "p") bonus += (isW ? r : (7 - r)) * 6;
+    score += isW ? (PIECE_VAL[pt] + bonus) : -(PIECE_VAL[pt] + bonus);
+  }
+  return score;
+}
+
+function orderMoves(pos, moves) {
+  return moves.slice().sort((a, b) => {
+    const pa = (pos.board[a.to] ? PIECE_VAL[pos.board[a.to].toLowerCase()] * 10 : 0) + (a.promo ? 8000 : 0) + (a.isCastle ? 300 : 0);
+    const pb = (pos.board[b.to] ? PIECE_VAL[pos.board[b.to].toLowerCase()] * 10 : 0) + (b.promo ? 8000 : 0) + (b.isCastle ? 300 : 0);
+    return pb - pa;
+  });
+}
+
+function minimax(pos, depth, alpha, beta, maxing) {
+  const moves = legalMoves(pos);
+  if (!moves.length) return inCheck(pos, pos.turn) ? (maxing ? -90000 - depth*100 : 90000 + depth*100) : 0;
+  if (depth <= 0) return evaluate(pos);
+  const ord = orderMoves(pos, moves);
+  if (maxing) {
+    let val = -1e6;
+    for (const m of ord) {
+      val = Math.max(val, minimax(applyMove(pos, m), depth - 1, alpha, beta, false));
+      alpha = Math.max(alpha, val);
+      if (alpha >= beta) break;
+    }
+    return val;
+  } else {
+    let val = 1e6;
+    for (const m of ord) {
+      val = Math.min(val, minimax(applyMove(pos, m), depth - 1, alpha, beta, true));
+      beta = Math.min(beta, val);
+      if (alpha >= beta) break;
+    }
+    return val;
+  }
+}
+
+function computeBestMove(pos, depth, softNoise = false) {
+  const moves = orderMoves(pos, legalMoves(pos));
+  if (!moves.length) return null;
+  const maxing = pos.turn === "w";
+  if (softNoise) {
+    const scored = moves.map(m => ({ m, s: evaluate(applyMove(pos, m)) + (Math.random() * 240 - 120) }));
+    scored.sort((a, b) => maxing ? b.s - a.s : a.s - b.s);
+    return scored[Math.floor(Math.random() * Math.min(3, scored.length))];
+  }
+  let best = moves[0], bestS = maxing ? -1e6 : 1e6, alpha = -1e6, beta = 1e6;
+  for (const m of moves) {
+    const s = minimax(applyMove(pos, m), depth - 1, alpha, beta, !maxing);
+    if (maxing ? s > bestS : s < bestS) { bestS = s; best = m; }
+    if (maxing) alpha = Math.max(alpha, bestS); else beta = Math.min(beta, bestS);
+  }
+  return { m: best, s: bestS };
+}
+
+function makeCoachHint(pos) {
+  const res = computeBestMove(pos, 3, false);
+  if (!res) return null;
+  const m = res.m, san = sanOf(pos, m), cap = pos.board[m.to];
+  let title = `Best Move: ${san}`, desc = `Improves piece activity and controls key squares.`;
+  if (san.endsWith("#")) { title = "Checkmate in One!"; desc = `Play ${san} to end the game immediately.`; }
+  else if (m.isCastle) { title = "Castle to Safety"; desc = `${san} shelters your King and activates your Rook.`; }
+  else if (cap) { title = `Win Material with ${san}`; desc = `Capture on ${algOf(m.to)} to gain an immediate advantage.`; }
+  else if (san.endsWith("+")) { title = "Seize the Initiative"; desc = `${san} puts the enemy King under immediate pressure.`; }
+  return { move: m, san, title, desc, evalCP: res.s };
+}
+
+// ============================================================
+// Crisp Vector SVG Staunton Pieces
+// ============================================================
+function pieceSVG(pc) {
+  const isW = pc === pc.toUpperCase(), pt = pc.toLowerCase();
+  const gid = isW ? "wgrad" : "bgrad";
+  const fill = isW ? "url(#wgrad)" : "url(#bgrad)";
+  const stroke = isW ? "#3A2518" : "#120C09";
+  const det = isW ? "rgba(72,46,30,0.8)" : "rgba(224,200,164,0.72)";
+  const defs = `<defs>
+    <linearGradient id="wgrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FFFDF7"/><stop offset="100%" stop-color="#E8DAC0"/></linearGradient>
+    <linearGradient id="bgrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4A362C"/><stop offset="100%" stop-color="#1A120E"/></linearGradient>
+  </defs>`;
+  const shadow = `<ellipse cx="50" cy="89" rx="31" ry="5" fill="rgba(0,0,0,0.2)"/>`;
+  let shape = "";
+  if (pt === "p") {
+    shape = `<circle cx="50" cy="31" r="15" fill="${fill}" stroke="${stroke}" stroke-width="3.4"/>
+      <path d="M37 44 C36 56 28 66 24 76 L20 80 L20 88 L80 88 L80 80 L76 76 C72 66 64 56 63 44 Z" fill="${fill}" stroke="${stroke}" stroke-width="3.4" stroke-linejoin="round"/>
+      <line x1="33" y1="47" x2="67" y2="47" stroke="${det}" stroke-width="2.4" stroke-linecap="round"/>
+      <line x1="24" y1="79" x2="76" y2="79" stroke="${det}" stroke-width="2.2" stroke-linecap="round"/>`;
+  } else if (pt === "r") {
+    shape = `<path d="M22 16 H33 V26 H44 V16 H56 V26 H67 V16 H78 V34 L70 40 L73 74 L82 80 V88 H18 V80 L27 74 L30 40 L22 34 Z" fill="${fill}" stroke="${stroke}" stroke-width="3.4" stroke-linejoin="round"/>
+      <line x1="30" y1="39" x2="70" y2="39" stroke="${det}" stroke-width="2.2"/><line x1="27" y1="74" x2="73" y2="74" stroke="${det}" stroke-width="2.2"/><line x1="21" y1="81" x2="79" y2="81" stroke="${det}" stroke-width="2.2"/>`;
+  } else if (pt === "n") {
+    shape = `<path d="M22 88 H80 V80 L74 74 C78 58 80 46 75 34 C70 20 62 16 54 15 L49 10 L45 18 C34 22 26 34 20 44 C18 50 21 54 27 54 L43 47 C45 58 32 64 26 74 L22 80 Z" fill="${fill}" stroke="${stroke}" stroke-width="3.4" stroke-linejoin="round"/>
+      <circle cx="38" cy="33" r="2.6" fill="${det}"/>
+      <path d="M57 24 C70 35 70 52 65 68" fill="none" stroke="${det}" stroke-width="2.2" stroke-linecap="round"/>
+      <line x1="25" y1="79" x2="76" y2="79" stroke="${det}" stroke-width="2.2"/>`;
+  } else if (pt === "b") {
+    shape = `<circle cx="50" cy="16" r="6" fill="${fill}" stroke="${stroke}" stroke-width="3.2"/>
+      <path d="M50 21 C67 25 74 38 70 48 C68 56 65 62 66 68 L78 78 V88 H22 V78 L34 68 C35 62 32 56 30 48 C26 38 33 25 50 21 Z" fill="${fill}" stroke="${stroke}" stroke-width="3.4" stroke-linejoin="round"/>
+      <line x1="44" y1="44" x2="58" y2="32" stroke="${det}" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="35" y1="67" x2="65" y2="67" stroke="${det}" stroke-width="2.2"/><line x1="25" y1="79" x2="75" y2="79" stroke="${det}" stroke-width="2.2"/>`;
+  } else if (pt === "q") {
+    shape = `<path d="M20 88 H80 V79 L73 71 L84 30 L67 50 L68 23 L55 47 L50 20 L45 47 L32 23 L33 50 L16 30 L27 71 L20 79 Z" fill="${fill}" stroke="${stroke}" stroke-width="3.4" stroke-linejoin="round"/>
+      <circle cx="16" cy="27" r="4.2" fill="${fill}" stroke="${stroke}" stroke-width="2.8"/>
+      <circle cx="32" cy="20" r="4.2" fill="${fill}" stroke="${stroke}" stroke-width="2.8"/>
+      <circle cx="50" cy="17" r="4.2" fill="${fill}" stroke="${stroke}" stroke-width="2.8"/>
+      <circle cx="68" cy="20" r="4.2" fill="${fill}" stroke="${stroke}" stroke-width="2.8"/>
+      <circle cx="84" cy="27" r="4.2" fill="${fill}" stroke="${stroke}" stroke-width="2.8"/>
+      <path d="M29 71 Q50 66 71 71" fill="none" stroke="${det}" stroke-width="2.3"/><line x1="23" y1="79" x2="77" y2="79" stroke="${det}" stroke-width="2.2"/>`;
+  } else if (pt === "k") {
+    shape = `<rect x="46.5" y="8" width="7" height="22" rx="2" fill="${fill}" stroke="${stroke}" stroke-width="3"/>
+      <rect x="39" y="13.5" width="22" height="6.5" rx="2" fill="${fill}" stroke="${stroke}" stroke-width="3"/>
+      <path d="M50 32 C60 26 80 29 80 44 C80 58 74 66 72 72 L80 79 V88 H20 V79 L28 72 C26 66 20 58 20 44 C20 29 40 26 50 32 Z" fill="${fill}" stroke="${stroke}" stroke-width="3.4" stroke-linejoin="round"/>
+      <line x1="50" y1="33" x2="50" y2="66" stroke="${det}" stroke-width="2.2"/><path d="M29 71 Q50 66 71 71" fill="none" stroke="${det}" stroke-width="2.3"/><line x1="23" y1="79" x2="77" y2="79" stroke="${det}" stroke-width="2.2"/>`;
+  }
+  return `<svg class="piece-svg" viewBox="0 0 100 100" aria-hidden="true">${defs}${shadow}${shape}</svg>`;
+}
+
+// ============================================================
+// State & Persistence
+// ============================================================
+const STORE_KEY = "chesscraft_webpreview_v1";
+let progress = (() => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE_KEY));
+    if (saved) return saved;
+  } catch(e) {}
+  return {
+    lessons: [], puzzles: [], openings: [], botWins: {}, rating: 800,
+    streak: 0, bestStreak: 0, xp: 0, theme: "walnutMaple",
+    sound: true, coords: true, legalDots: true, evalBar: true
+  };
+})();
+function saveProgress() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(progress)); } catch(e) {}
+  applyThemeCSS();
+}
+function applyThemeCSS() {
+  const t = THEMES[progress.theme] || THEMES.walnutMaple;
+  document.documentElement.style.setProperty("--sq-light", t.light);
+  document.documentElement.style.setProperty("--sq-dark", t.dark);
+  document.documentElement.style.setProperty("--board-frame", t.frame);
+}
+function rankTitle(xp) {
+  if (xp < 150) return "Woodshop Novice";
+  if (xp < 450) return "Pawn Explorer";
+  if (xp < 900) return "Club Tactician";
+  if (xp < 1500) return "Knight Strategist";
+  if (xp < 2400) return "Academy Master";
+  return "Grand Scholar";
+}
+
+const state = {
+  tab: "learn",
+  selectedChapter: "pieces",
+  activeLesson: null,
+  lessonStep: 0,
+  lessonPos: null,
+  lessonLast: null,
+  lessonArrowsOn: true,
+  lessonHint: false,
+  lessonSolved: false,
+  lessonDone: false,
+  lessonMsg: null,
+  lessonMsgOk: true,
+
+  puzCat: "all",
+  puz: CURRICULUM.puzzles[0],
+  puzPos: parseFEN(CURRICULUM.puzzles[0].fen),
+  puzPly: 0,
+  puzLast: null,
+  puzHintStage: 0,
+  puzUsedHint: false,
+  puzSolved: false,
+  puzMsg: null,
+  puzMsgOk: true,
+
+  op: CURRICULUM.openings[0],
+  opMode: "study",
+  opPly: 0,
+  opPos: parseFEN(START_FEN),
+  opLast: null,
+  opHint: false,
+  opDone: false,
+  opMsg: null,
+  opMsgOk: true,
+
+  playBot: "clara",
+  playDrill: "standard",
+  playSide: "w",
+  playOrient: "w",
+  playPos: parseFEN(START_FEN),
+  playHist: [parseFEN(START_FEN)],
+  playMoves: [],
+  playLast: null,
+  playEval: 0,
+  playThinking: false,
+  playHint: null,
+  playThreats: false,
+  playRecordedWin: false,
+
+  selectedSq: null,
+  pendingPromos: []
+};
+
+// ============================================================
+// Board Renderer (shared across all modes)
+// ============================================================
+function renderBoardHTML(opts) {
+  const { pos, orient, lastMove, arrows = [], highlights = [], threats = [], interactive = true, allowedSide = null } = opts;
+  const legal = (state.selectedSq !== null && interactive) ? legalMoves(pos, state.selectedSq) : [];
+  const legalDests = new Set(legal.map(m => m.to));
+  const hlSet = new Set(highlights.map(sqIdx));
+  const thSet = new Set(threats);
+  const chkKing = inCheck(pos, pos.turn) ? kingSq(pos, pos.turn) : -1;
+
+  let cells = "";
+  for (let row = 0; row < 8; row++) {
+    for (let col = 0; col < 8; col++) {
+      const idx = orient === "w" ? (7 - row) * 8 + col : row * 8 + (7 - col);
+      const isLight = ((idx % 8) + Math.floor(idx / 8)) % 2 === 1;
+      const pc = pos.board[idx];
+      const cls = ["sq", isLight ? "light" : "dark"];
+      if (lastMove && (lastMove.from === idx || lastMove.to === idx)) cls.push("last");
+      if (state.selectedSq === idx) cls.push("selected");
+      if (hlSet.has(idx)) cls.push("hl-target");
+      if (chkKing === idx) cls.push("in-check");
+      if (thSet.has(idx)) cls.push("threat");
+
+      let inner = "";
+      if (progress.coords && col === 0) inner += `<span class="coord-rank">${Math.floor(idx/8)+1}</span>`;
+      if (progress.coords && row === 7) inner += `<span class="coord-file">${FILES[idx%8]}</span>`;
+      if (pc) inner += pieceSVG(pc);
+      if (progress.legalDots && legalDests.has(idx)) {
+        inner += pc ? `<div class="legal-ring"></div>` : `<div class="legal-dot"></div>`;
+      }
+      cells += `<div class="${cls.join(" ")}" data-sq="${idx}">${inner}</div>`;
+    }
+  }
+
+  // Arrows SVG
+  let arrowPaths = "";
+  const colorMap = { coachGreen: "rgba(42,145,99,0.86)", tacticGold: "rgba(216,152,42,0.86)", dangerRed: "rgba(212,66,56,0.84)", hintBlue: "rgba(52,124,199,0.86)" };
+  for (const [fr, to, st] of arrows) {
+    const fi = typeof fr === "string" ? sqIdx(fr) : fr;
+    const ti = typeof to === "string" ? sqIdx(to) : to;
+    const fx = (orient === "w" ? fi % 8 : 7 - (fi % 8)) * 100 + 50;
+    const fy = (orient === "w" ? 7 - Math.floor(fi/8) : Math.floor(fi/8)) * 100 + 50;
+    const tx = (orient === "w" ? ti % 8 : 7 - (ti % 8)) * 100 + 50;
+    const ty = (orient === "w" ? 7 - Math.floor(ti/8) : Math.floor(ti/8)) * 100 + 50;
+    const dx = tx - fx, dy = ty - fy, len = Math.hypot(dx, dy);
+    if (len < 10) continue;
+    const ux = dx/len, uy = dy/len, px = -uy, py = ux;
+    const sx = fx + ux*18, sy = fy + uy*18;
+    const tipX = tx - ux*8, tipY = ty - uy*8;
+    const bx = tx - ux*42, by = ty - uy*42;
+    const sw = 9, hw = 22;
+    const pts = [
+      [sx + px*sw, sy + py*sw], [bx + px*sw, by + py*sw], [bx + px*hw, by + py*hw],
+      [tipX, tipY],
+      [bx - px*hw, by - py*hw], [bx - px*sw, by - py*sw], [sx - px*sw, sy - py*sw]
+    ].map(p => p.map(v => v.toFixed(1)).join(",")).join(" ");
+    arrowPaths += `<polygon points="${pts}" fill="${colorMap[st] || colorMap.coachGreen}"/>`;
+  }
+
+  let promoHTML = "";
+  if (state.pendingPromos.length) {
+    const c = pos.turn;
+    promoHTML = `<div class="promo-overlay"><div class="promo-box"><div class="serif" style="font-size:17px;font-weight:700">Promote Pawn</div><div class="promo-choices">${
+      ["q","r","b","n"].map(p => {
+        const ch = c === "w" ? p.toUpperCase() : p;
+        const lbl = { q: "Queen", r: "Rook", b: "Bishop", n: "Knight" }[p];
+        return `<button class="promo-choice" data-promo="${p}">${pieceSVG(ch)}<span>${lbl}</span></button>`;
+      }).join("")
+    }</div></div></div>`;
+  }
+
+  return `<div class="board-frame"><div class="board-grid">${cells}<svg class="arrows-svg" viewBox="0 0 800 800">${arrowPaths}</svg>${promoHTML}</div></div>`;
+}
+
+// ============================================================
+// Actions
+// ============================================================
+function openLesson(id) {
+  const les = CURRICULUM.lessons.find(l => l.id === id);
+  if (!les) return;
+  state.activeLesson = les;
+  state.selectedChapter = les.chapter;
+  state.lessonStep = 0;
+  state.lessonArrowsOn = (les.chapter === "pieces" || les.chapter === "specialRules");
+  state.lessonDone = false;
+  loadLessonStep();
+}
+function loadLessonStep() {
+  const st = state.activeLesson.steps[state.lessonStep];
+  state.lessonPos = parseFEN(st.fen);
+  state.lessonLast = null;
+  state.lessonHint = false;
+  state.lessonSolved = false;
+  state.lessonMsg = null;
+  state.selectedSq = null;
+  state.pendingPromos = [];
+  render();
+}
+function handleLessonMove(m) {
+  const st = state.activeLesson.steps[state.lessonStep];
+  const uci = uciOf(m);
+  const ok = st.expectedMoves.includes(uci) || (m.promo === "q" && st.expectedMoves.includes(uci.slice(0,4)));
+  if (ok) {
+    const cap = state.lessonPos.board[m.to] !== null || m.isEP;
+    state.lessonPos = applyMove(state.lessonPos, m);
+    state.lessonLast = m;
+    state.lessonMsgOk = true;
+    state.lessonMsg = st.successMessage;
+    playSound(inCheck(state.lessonPos, state.lessonPos.turn) ? "check" : (cap ? "capture" : "move"));
+    const finish = () => {
+      state.lessonSolved = true;
+      if (state.lessonStep + 1 >= state.activeLesson.steps.length) {
+        state.lessonDone = true;
+        if (!progress.lessons.includes(state.activeLesson.id)) {
+          progress.lessons.push(state.activeLesson.id);
+          progress.xp += 60;
+        }
+        saveProgress();
+        playSound("success");
+      }
+      render();
+    };
+    if (st.opponentReply) {
+      render();
+      setTimeout(() => {
+        const rm = findMoveByUCI(state.lessonPos, st.opponentReply);
+        if (rm) { state.lessonPos = applyMove(state.lessonPos, rm); state.lessonLast = rm; playSound("move"); }
+        finish();
+      }, 480);
+    } else finish();
+  } else {
+    playSound("error");
+    state.lessonMsgOk = false;
+    state.lessonMsg = `${sanOf(state.lessonPos, m)} isn't the coached move here. Try again or tap Hint & Arrow!`;
+    render();
+  }
+}
+
+function loadPuzzle(p) {
+  state.puz = p;
+  state.puzPos = parseFEN(p.fen);
+  state.puzPly = 0;
+  state.puzLast = null;
+  state.puzHintStage = 0;
+  state.puzUsedHint = false;
+  state.puzSolved = false;
+  state.puzMsg = null;
+  state.selectedSq = null;
+  state.pendingPromos = [];
+  render();
+}
+function handlePuzzleMove(m) {
+  const exp = state.puz.solutionLine[state.puzPly];
+  const nxt = applyMove(state.puzPos, m);
+  const altMate1 = state.puz.category === "mateIn1" && inCheck(nxt, nxt.turn) && legalMoves(nxt).length === 0;
+  if (uciOf(m) === exp || altMate1) {
+    const cap = state.puzPos.board[m.to] !== null || m.isEP;
+    state.puzPos = nxt;
+    state.puzLast = m;
+    state.puzHintStage = 0;
+    state.puzPly++;
+    playSound(inCheck(nxt, nxt.turn) ? "check" : (cap ? "capture" : "move"));
+    if (state.puzPly >= state.puz.solutionLine.length || altMate1) {
+      state.puzSolved = true;
+      state.puzMsgOk = true;
+      state.puzMsg = `Puzzle Solved! ${state.puzUsedHint ? "+20 XP" : "+40 XP"}`;
+      if (!progress.puzzles.includes(state.puz.id)) {
+        progress.puzzles.push(state.puz.id);
+        progress.rating = Math.min(2200, progress.rating + (state.puzUsedHint ? 6 : 16));
+        progress.xp += state.puzUsedHint ? 20 : 40;
+      }
+      progress.streak++;
+      progress.bestStreak = Math.max(progress.bestStreak, progress.streak);
+      saveProgress();
+      playSound("success");
+      render();
+    } else {
+      state.puzMsgOk = true;
+      state.puzMsg = "Strong move! Opponent responds...";
+      render();
+      const repUCI = state.puz.solutionLine[state.puzPly];
+      setTimeout(() => {
+        const rm = findMoveByUCI(state.puzPos, repUCI);
+        if (rm) { state.puzPos = applyMove(state.puzPos, rm); state.puzLast = rm; state.puzPly++; playSound("move"); }
+        state.puzMsg = "Now find the finishing blow!";
+        render();
+      }, 480);
+    }
+  } else {
+    playSound("error");
+    progress.streak = 0;
+    progress.rating = Math.max(600, progress.rating - 8);
+    saveProgress();
+    state.puzMsgOk = false;
+    state.puzMsg = `${sanOf(state.puzPos, m)} isn't the strongest tactic here. Look closely at checks and captures!`;
+    render();
+  }
+}
+
+function resetOpening() {
+  state.opPly = 0;
+  state.opPos = parseFEN(START_FEN);
+  state.opLast = null;
+  state.opHint = false;
+  state.opDone = false;
+  state.opMsg = null;
+  state.opMsgOk = true;
+  state.selectedSq = null;
+  render();
+  if (state.opMode === "drill") maybePlayOpeningOpponent();
+}
+function jumpOpeningPly(target) {
+  const n = Math.max(0, Math.min(state.op.verifiedSteps.length, target));
+  let pos = parseFEN(START_FEN), lm = null;
+  for (let i = 0; i < n; i++) {
+    const m = findMoveByUCI(pos, state.op.verifiedSteps[i].uci);
+    if (m) { pos = applyMove(pos, m); lm = m; }
+  }
+  state.opPos = pos; state.opLast = lm; state.opPly = n;
+  playSound("move");
+  render();
+}
+function maybePlayOpeningOpponent() {
+  if (state.opMode !== "drill" || state.opPly >= state.op.verifiedSteps.length) return;
+  const st = state.op.verifiedSteps[state.opPly];
+  const mySide = state.op.side === "white" ? "w" : "b";
+  if ((st.mover === "white" ? "w" : "b") !== mySide) {
+    setTimeout(() => {
+      if (state.opMode !== "drill" || state.opPly >= state.op.verifiedSteps.length) return;
+      const m = findMoveByUCI(state.opPos, state.op.verifiedSteps[state.opPly].uci);
+      if (m) { state.opPos = applyMove(state.opPos, m); state.opLast = m; state.opPly++; playSound("move"); }
+      if (state.opPly >= state.op.verifiedSteps.length) finishOpeningDrill();
+      else render();
+    }, 440);
+  }
+}
+function handleOpeningMove(m) {
+  const exp = state.op.verifiedSteps[state.opPly];
+  if (!exp) return;
+  if (uciOf(m) === exp.uci) {
+    state.opPos = applyMove(state.opPos, m);
+    state.opLast = m;
+    state.opHint = false;
+    state.opMsgOk = true;
+    state.opMsg = `${exp.san}! ${exp.annotation}`;
+    state.opPly++;
+    playSound("move");
+    if (state.opPly >= state.op.verifiedSteps.length) finishOpeningDrill();
+    else { render(); maybePlayOpeningOpponent(); }
+  } else {
+    playSound("error");
+    state.opMsgOk = false;
+    state.opMsg = `${sanOf(state.opPos, m)} leaves the ${state.op.name} line. Try again or tap Show Hint Arrow!`;
+    render();
+  }
+}
+function finishOpeningDrill() {
+  state.opDone = true;
+  state.opMsgOk = true;
+  if (!progress.openings.includes(state.op.id)) {
+    progress.openings.push(state.op.id);
+    progress.xp += 80;
+    saveProgress();
+  }
+  playSound("success");
+  render();
+}
+
+function startPlayMatch() {
+  const drill = DRILLS.find(d => d.id === state.playDrill) || DRILLS[0];
+  const side = drill.id === "standard" ? state.playSide : drill.side;
+  state.playSide = side;
+  state.playOrient = side;
+  const start = parseFEN(drill.fen);
+  state.playPos = start;
+  state.playHist = [start];
+  state.playMoves = [];
+  state.playLast = null;
+  state.playEval = evaluate(start);
+  state.playThinking = false;
+  state.playHint = null;
+  state.playRecordedWin = false;
+  state.selectedSq = null;
+  state.pendingPromos = [];
+  render();
+  if (start.turn !== side) triggerAI();
+}
+function applyPlayMove(m) {
+  const san = sanOf(state.playPos, m);
+  const cap = state.playPos.board[m.to] !== null || m.isEP;
+  const nxt = applyMove(state.playPos, m);
+  state.playPos = nxt;
+  state.playHist.push(nxt);
+  state.playMoves.push({ m, san });
+  state.playLast = m;
+  state.playHint = null;
+  state.playEval = evaluate(nxt);
+  const st = gameStatus(nxt);
+  if (st.terminal) {
+    playSound("success");
+    if (st.winner === state.playSide && !state.playRecordedWin) {
+      state.playRecordedWin = true;
+      progress.botWins[state.playBot] = (progress.botWins[state.playBot] || 0) + 1;
+      progress.xp += 100;
+      saveProgress();
+    }
+  } else playSound(st.check ? "check" : (cap ? "capture" : "move"));
+}
+function triggerAI() {
+  const st = gameStatus(state.playPos);
+  if (st.terminal) return;
+  state.playThinking = true;
+  render();
+  const bot = BOTS.find(b => b.id === state.playBot) || BOTS[1];
+  setTimeout(() => {
+    const res = computeBestMove(state.playPos, bot.depth, bot.id === "pip");
+    state.playThinking = false;
+    if (res && res.m && !gameStatus(state.playPos).terminal) applyPlayMove(res.m);
+    render();
+  }, 320);
+}
+
+// ============================================================
+// View Builders
+// ============================================================
+function renderLearn() {
+  if (state.activeLesson) {
+    const les = state.activeLesson, st = les.steps[state.lessonStep];
+    const arrows = (!state.lessonSolved && (state.lessonArrowsOn || state.lessonHint)) ? st.arrows : [];
+    const hls = (!state.lessonSolved && (state.lessonArrowsOn || state.lessonHint)) ? st.highlights : [];
+    const nextLes = CURRICULUM.lessons.find(l => l.number === les.number + 1);
+    return `
+      <div class="topbar">
+        <div style="display:flex;align-items:center;gap:14px">
+          <button class="btn" id="btn-back-curriculum">← Curriculum</button>
+          <div>
+            <div style="font-size:12px;color:var(--umber);font-weight:600">Chapter ${CHAPTERS.find(c=>c.id===les.chapter).num} · Lesson ${les.number}</div>
+            <h1 class="serif" style="font-size:20px">${les.title}</h1>
+          </div>
+        </div>
+        <div class="pill">Step ${state.lessonStep + 1} / ${les.steps.length}</div>
+      </div>
+      <div class="desk">
+        <div class="board-wrap">
+          ${renderBoardHTML({ pos: state.lessonPos, orient: les.orientation === "white" ? "w" : "b", lastMove: state.lessonLast, arrows, highlights: hls, interactive: !state.lessonSolved })}
+          <div style="width:100%;max-width:520px;display:flex;justify-content:space-between;align-items:center">
+            <span style="font-size:12.5px;color:var(--umber);font-weight:600">${state.lessonPos.turn === "w" ? "⚪ White to Move" : "⚫ Black to Move"}</span>
+            <button class="chip ${state.lessonArrowsOn ? "active" : ""}" id="btn-toggle-arrows">Coach Arrows: ${state.lessonArrowsOn ? "On" : "Off"}</button>
+          </div>
+        </div>
+        <div class="panel-stack">
+          <div class="card">
+            <div class="coach-row">
+              <div class="coach-avatar">🎓</div>
+              <div>
+                <div style="font-weight:700;font-size:14.5px">Coach Arthur</div>
+                <div style="font-size:12px;color:var(--umber)">${les.subtitle}</div>
+              </div>
+            </div>
+            ${state.lessonStep === 0 && !state.lessonSolved ? `<p style="font-size:13.5px;color:var(--umber);line-height:1.5;margin:12px 0;padding-bottom:12px;border-bottom:1px solid var(--divider)">${les.intro}</p>` : ""}
+            <div style="font-size:15.5px;font-weight:600;line-height:1.45;margin-top:10px">${st.prompt}</div>
+          </div>
+          ${state.lessonMsg ? `<div class="banner ${state.lessonMsgOk ? "banner-ok" : "banner-err"}">${state.lessonMsg}</div>` : ""}
+          ${state.lessonHint && !state.lessonSolved ? `<div class="banner banner-hint"><strong>Coach Hint:</strong> ${st.hint}</div>` : ""}
+          ${state.lessonDone ? `
+            <div class="card">
+              <div class="serif" style="font-size:19px;font-weight:700;color:var(--emerald)">🏅 Lesson Mastered! +60 XP</div>
+              <div style="font-size:13px;color:var(--umber);margin:4px 0 14px">You completed all ${les.steps.length} interactive drills.</div>
+              <div style="display:flex;gap:10px">
+                ${nextLes ? `<button class="btn btn-emerald" style="flex:1" data-open-lesson="${nextLes.id}">Next: ${nextLes.title} →</button>` : `<button class="btn btn-emerald" style="flex:1" id="btn-back-curriculum-2">Back to Academy</button>`}
+                <button class="btn" id="btn-restart-lesson">↺</button>
+              </div>
+            </div>` :
+            state.lessonSolved ? `<button class="btn btn-emerald" id="btn-next-step">Continue to Step ${state.lessonStep + 2} →</button>` :
+            `<div style="display:flex;gap:10px">
+              <button class="btn" style="flex:1" id="btn-lesson-hint">💡 Hint & Arrow</button>
+              <button class="btn" id="btn-reset-step">↺ Reset</button>
+            </div>`
+          }
+          <div class="card">
+            <div style="font-size:12px;font-weight:800;color:var(--brass);margin-bottom:5px">🔖 KEY PRINCIPLE</div>
+            <div style="font-size:13.5px;line-height:1.5">${les.keyPrinciple}</div>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  const nextRec = CURRICULUM.lessons.find(l => !progress.lessons.includes(l.id)) || CURRICULUM.lessons[0];
+  const pct = Math.round((progress.lessons.length / CURRICULUM.lessons.length) * 100);
+  const activeCh = CHAPTERS.find(c => c.id === state.selectedChapter);
+  const chLessons = CURRICULUM.lessons.filter(l => l.chapter === state.selectedChapter);
+
+  return `<div class="container">
+    <div class="hero">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap">
+        <div style="display:flex;align-items:center;gap:14px">
+          <div class="coach-avatar" style="width:52px;height:52px;font-size:24px">🎓</div>
+          <div>
+            <div class="serif" style="font-size:27px;font-weight:700">ChessCraft Academy</div>
+            <div style="font-size:14px;color:rgba(245,233,206,0.92)">Guided English lessons from piece basics to tactics, openings & endgames.</div>
+          </div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-weight:700;font-size:16px">${progress.lessons.length} / ${CURRICULUM.lessons.length} Lessons</div>
+          <div style="font-size:12px;color:var(--brass-soft)">${rankTitle(progress.xp)}</div>
+        </div>
+      </div>
+      <div class="progress-track" style="margin:16px 0"><div class="progress-fill" style="width:${Math.max(4, pct)}%"></div></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+        <div>
+          <div style="font-size:10.5px;font-weight:800;letter-spacing:1.1px;color:rgba(245,233,206,0.85)">${progress.lessons.length ? "UP NEXT WITH COACH ARTHUR" : "START YOUR JOURNEY"}</div>
+          <div style="font-size:16px;font-weight:700;margin-top:2px">Lesson ${nextRec.number}: ${nextRec.title}</div>
+        </div>
+        <button class="btn btn-brass" data-open-lesson="${nextRec.id}">${progress.lessons.length ? "Continue →" : "Start Lesson 1 →"}</button>
+      </div>
+    </div>
+
+    <div>
+      <h2 class="serif" style="margin:0 0 12px;font-size:22px">Academy Chapters</h2>
+      <div class="grid-3">
+        ${CHAPTERS.map(ch => {
+          const list = CURRICULUM.lessons.filter(l => l.chapter === ch.id);
+          const done = list.filter(l => progress.lessons.includes(l.id)).length;
+          return `<button class="chapter-card ${state.selectedChapter === ch.id ? "active" : ""}" data-select-chapter="${ch.id}">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+              <span style="width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-size:18px;background:${state.selectedChapter === ch.id ? "var(--walnut-dark)" : "var(--brass-soft)"};color:${state.selectedChapter === ch.id ? "var(--brass-soft)" : "var(--walnut-dark)"}">${ch.icon}</span>
+              <span class="pill" style="padding:3px 9px;font-size:11px;color:${done===list.length ? "var(--emerald)" : "var(--umber)"}">${done}/${list.length}</span>
+            </div>
+            <div style="font-size:11px;font-weight:700;color:var(--umber)">Chapter ${ch.num}</div>
+            <div style="font-size:14.5px;font-weight:700;margin:2px 0 8px">${ch.title}</div>
+            <div class="progress-track-light"><div class="progress-fill-emerald" style="width:${(done/list.length)*100}%"></div></div>
+          </button>`;
+        }).join("")}
+      </div>
+    </div>
+
+    <div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px">
+        <div>
+          <h2 class="serif" style="margin:0;font-size:22px">Chapter ${activeCh.num}: ${activeCh.title}</h2>
+          <div style="font-size:13.5px;color:var(--umber)">${activeCh.sub}</div>
+        </div>
+        <span class="pill" style="background:var(--brass-soft);color:var(--walnut-med)">${activeCh.level}</span>
+      </div>
+      <div class="grid-2">
+        ${chLessons.map(les => {
+          const done = progress.lessons.includes(les.id);
+          return `<button class="lesson-card" data-open-lesson="${les.id}">
+            <div class="lesson-num ${done ? "done" : ""}">${done ? "✓" : les.number}</div>
+            <div style="flex:1;min-width:0">
+              <div style="font-weight:700;font-size:15.5px">${les.title}</div>
+              <div style="font-size:12.5px;color:var(--umber);margin:2px 0">${les.subtitle}</div>
+              <div style="font-size:11px;color:var(--umber)">${les.steps.length} interactive drills · ${les.durationMinutes} min</div>
+            </div>
+            <span style="color:var(--umber);font-weight:700">›</span>
+          </button>`;
+        }).join("")}
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderPuzzles() {
+  const list = state.puzCat === "all" ? CURRICULUM.puzzles : CURRICULUM.puzzles.filter(p => p.category === state.puzCat);
+  const expUCI = state.puz.solutionLine[state.puzPly];
+  const arrows = (!state.puzSolved && state.puzHintStage >= 2 && expUCI) ? [[expUCI.slice(0,2), expUCI.slice(2,4), "coachGreen"]] : [];
+  const hls = (!state.puzSolved && state.puzHintStage >= 1 && expUCI) ? [expUCI.slice(0,2)] : [];
+  const catName = PUZZLE_CATS.find(c => c.id === state.puz.category)?.title || "";
+
+  return `
+    <div class="topbar">
+      <div>
+        <h1 class="serif">Tactical Puzzles</h1>
+        <div class="sub">36 FIDE-verified checkmates, forks, pins, skewers, discoveries & endgames.</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span class="pill">📈 Rating ${progress.rating}</span>
+        <span class="pill">🔥 Streak ${progress.streak}</span>
+        <button class="chip" id="btn-daily-puzzle" style="background:var(--brass-soft)">☀ Daily Puzzle</button>
+      </div>
+    </div>
+    <div class="strip-scroll">
+      <button class="chip ${state.puzCat === "all" ? "active" : ""}" data-puz-cat="all">All (${CURRICULUM.puzzles.length})</button>
+      ${PUZZLE_CATS.map(c => {
+        const sub = CURRICULUM.puzzles.filter(p => p.category === c.id);
+        const solved = sub.filter(p => progress.puzzles.includes(p.id)).length;
+        return `<button class="chip ${state.puzCat === c.id ? "active" : ""}" data-puz-cat="${c.id}">${c.title} (${solved}/${sub.length})</button>`;
+      }).join("")}
+    </div>
+    <div class="desk">
+      <div class="board-wrap">
+        ${renderBoardHTML({ pos: state.puzPos, orient: state.puz.orientation === "white" ? "w" : "b", lastMove: state.puzLast, arrows, highlights: hls, interactive: !state.puzSolved })}
+        <div style="width:100%;max-width:520px;display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--umber);font-weight:600">
+          <span>${state.puz.orientation === "white" ? "⚪ Find the best move for White" : "⚫ Find the best move for Black"}</span>
+          <span>Solved: ${progress.puzzles.length} / ${CURRICULUM.puzzles.length}</span>
+        </div>
+      </div>
+      <div class="panel-stack">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+            <span style="font-size:12px;font-weight:800;color:var(--brass)">#${state.puz.number} · ${catName}</span>
+            <span class="pill" style="padding:3px 9px;font-size:11px">Elo ${state.puz.rating} ${progress.puzzles.includes(state.puz.id) ? "✓" : ""}</span>
+          </div>
+          <div class="serif" style="font-size:21px;font-weight:700">${state.puz.title}</div>
+          <div style="font-size:14px;color:var(--umber);margin-top:6px">${state.puz.prompt}</div>
+        </div>
+        ${state.puzMsg ? `<div class="banner ${state.puzMsgOk ? "banner-ok" : "banner-err"}"><strong>${state.puzMsg}</strong>${state.puzSolved ? `<div style="margin-top:6px;color:var(--umber)">${state.puz.explanation}</div>` : ""}</div>` : ""}
+        ${state.puzHintStage >= 1 && !state.puzSolved ? `<div class="banner banner-hint"><strong>${state.puzHintStage === 1 ? "Hint 1 — Highlighted Piece" : "Hint 2 — Move Arrow"}:</strong> ${state.puz.hintText}</div>` : ""}
+        <div style="display:flex;gap:8px">
+          ${state.puzSolved
+            ? `<button class="btn btn-emerald" style="flex:1" id="btn-next-puz">Next Puzzle →</button><button class="btn" id="btn-retry-puz">↺</button>`
+            : `<button class="btn" style="flex:1" id="btn-puz-hint">💡 ${state.puzHintStage === 0 ? "Hint (Piece)" : "Show Move Arrow"}</button><button class="btn" id="btn-retry-puz">↺</button><button class="btn" id="btn-next-puz">⏭</button>`
+          }
+        </div>
+        <div class="card">
+          <div style="font-size:12px;font-weight:800;color:var(--brass);margin-bottom:8px">PUZZLE SELECTOR (${list.length})</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;max-height:130px;overflow-y:auto">
+            ${list.map(p => `<button class="chip ${p.id === state.puz.id ? "active" : ""}" data-pick-puz="${p.id}" style="padding:5px 10px;font-size:11.5px">${progress.puzzles.includes(p.id) ? "✓ " : ""}#${p.number}</button>`).join("")}
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderOpenings() {
+  const op = state.op, steps = op.verifiedSteps;
+  let arrows = [];
+  if (state.opMode === "study") {
+    const idx = state.opPly > 0 ? state.opPly - 1 : 0;
+    if (steps[idx]) arrows = steps[idx].arrows;
+  } else if (state.opHint && steps[state.opPly]) {
+    const u = steps[state.opPly].uci;
+    arrows = [[u.slice(0,2), u.slice(2,4), "coachGreen"]];
+  }
+  let commentary = op.overview;
+  if (state.opMode === "study" && state.opPly > 0) {
+    const s = steps[state.opPly - 1];
+    commentary = `${Math.ceil(s.ply/2)}${s.mover === "white" ? "." : "..."} ${s.san} — ${s.annotation}`;
+  } else if (state.opMode === "drill") {
+    commentary = state.opDone ? `Line mastered! You recalled the complete ${op.name} from memory.` : (state.opMsg || `Play the next ${op.side} move in the ${op.name} from memory!`);
+  }
+
+  return `
+    <div class="topbar">
+      <div>
+        <h1 class="serif">Opening Explorer</h1>
+        <div class="sub">Study strategic ideas move by move, then drill from memory.</div>
+      </div>
+      <div style="display:flex;gap:6px">
+        <button class="chip ${state.opMode === "study" ? "active" : ""}" data-op-mode="study">Guided Study</button>
+        <button class="chip ${state.opMode === "drill" ? "active" : ""}" data-op-mode="drill">Practice Drill</button>
+      </div>
+    </div>
+    <div class="strip-scroll">
+      ${CURRICULUM.openings.map(o => `<button class="chip ${o.id === op.id ? "active" : ""}" data-pick-op="${o.id}">${o.side === "white" ? "⚪" : "⚫"} ${o.name} <span class="mono" style="opacity:0.75">${o.ecoCode}</span> ${progress.openings.includes(o.id) ? "✓" : ""}</button>`).join("")}
+    </div>
+    <div class="desk">
+      <div class="board-wrap">
+        ${renderBoardHTML({ pos: state.opPos, orient: op.side === "white" ? "w" : "b", lastMove: state.opLast, arrows, interactive: state.opMode === "drill" && !state.opDone })}
+        <div style="width:100%;max-width:520px;display:flex;flex-wrap:wrap;gap:6px">
+          ${steps.map(s => {
+            const played = s.ply <= state.opPly, cur = s.ply === state.opPly;
+            const prefix = s.mover === "white" ? `${Math.ceil(s.ply/2)}. ` : "";
+            const txt = state.opMode === "drill" && !played ? `${prefix}?` : `${prefix}${s.san}`;
+            return `<button class="chip mono ${cur ? "active" : ""}" data-op-ply="${s.ply}" style="padding:4px 9px;font-size:12px;${played && !cur ? "background:var(--brass-soft)" : ""}">${txt}</button>`;
+          }).join("")}
+        </div>
+      </div>
+      <div class="panel-stack">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span style="font-size:12px;font-weight:800;color:var(--brass)">${op.ecoCode} · ${op.side.toUpperCase()} REPERTOIRE</span>
+            <span class="pill" style="padding:3px 9px;font-size:11px">${op.styleTag}</span>
+          </div>
+          <div class="serif" style="font-size:22px;font-weight:700;margin:6px 0 10px">${op.name}</div>
+          <div class="coach-row">
+            <div class="coach-avatar">🎓</div>
+            <div style="font-size:14px;line-height:1.48;color:${state.opMode === "drill" && !state.opMsgOk ? "var(--crimson)" : "var(--ink)"}">${commentary}</div>
+          </div>
+        </div>
+        ${state.opMode === "study" ? `
+          <div style="display:flex;gap:8px">
+            <button class="btn" id="btn-op-start" ${state.opPly === 0 ? "disabled" : ""}>⏮</button>
+            <button class="btn" id="btn-op-prev" ${state.opPly === 0 ? "disabled" : ""}>← Back</button>
+            <button class="btn ${state.opPly < steps.length ? "btn-primary" : "btn-emerald"}" style="flex:1" id="btn-op-next">${state.opPly < steps.length ? "Next Move →" : "Start Memory Drill →"}</button>
+          </div>` : `
+          <div style="display:flex;gap:8px">
+            ${state.opDone ? `<button class="btn btn-emerald" style="flex:1" id="btn-op-restart">↺ Drill Again</button>` : `<button class="btn" style="flex:1" id="btn-op-hint">💡 Show Hint Arrow</button><button class="btn" id="btn-op-restart">↺</button>`}
+          </div>`
+        }
+        <div class="card">
+          <div style="font-size:12px;font-weight:800;color:var(--brass);margin-bottom:8px">★ STRATEGIC BLUEPRINT</div>
+          ${op.keyIdeas.map(i => `<div style="font-size:13.5px;margin-bottom:7px;display:flex;gap:8px"><span style="color:var(--emerald)">✓</span><span>${i}</span></div>`).join("")}
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderPlayAI() {
+  const bot = BOTS.find(b => b.id === state.playBot) || BOTS[1];
+  const drill = DRILLS.find(d => d.id === state.playDrill) || DRILLS[0];
+  const st = gameStatus(state.playPos);
+  const arrows = state.playHint ? [[state.playHint.move.from, state.playHint.move.to, "coachGreen"]] : [];
+  const clamped = Math.max(-900, Math.min(900, state.playEval));
+  const wPct = Math.round(Math.max(6, Math.min(94, 100 / (1 + Math.exp(-clamped / 260)))));
+  const evalTxt = Math.abs(state.playEval) > 50000 ? "M" : (state.playEval >= 0 ? "+" : "") + (state.playEval / 100).toFixed(1);
+  const threats = state.playThreats ? (() => {
+    const arr = [], enemy = state.playSide === "w" ? "b" : "w";
+    for (let i = 0; i < 64; i++) {
+      const pc = state.playPos.board[i];
+      if (pc && colorOf(pc) === state.playSide && pc.toLowerCase() !== "k" && isAttacked(state.playPos, i, enemy) && !isAttacked(state.playPos, i, state.playSide)) arr.push(i);
+    }
+    return arr;
+  })() : [];
+
+  const rows = [];
+  for (let i = 0; i < state.playMoves.length; i += 2) {
+    rows.push(`<div class="move-row mono"><span style="color:var(--umber)">${i/2+1}.</span><span>${state.playMoves[i].san}</span><span>${state.playMoves[i+1]?.san || ""}</span></div>`);
+  }
+
+  return `
+    <div class="topbar">
+      <div>
+        <h1 class="serif">Sparring Studio</h1>
+        <div class="sub">Playing ${bot.name} (${bot.elo} Elo) · ${drill.title}</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <select id="sel-bot" class="chip" style="padding:7px 10px">${BOTS.map(b => `<option value="${b.id}" ${b.id===state.playBot?"selected":""}>${b.name} (${b.elo})</option>`).join("")}</select>
+        <select id="sel-drill" class="chip" style="padding:7px 10px">${DRILLS.map(d => `<option value="${d.id}" ${d.id===state.playDrill?"selected":""}>${d.title}</option>`).join("")}</select>
+        <select id="sel-side" class="chip" style="padding:7px 10px"><option value="w" ${state.playSide==="w"?"selected":""}>Play White</option><option value="b" ${state.playSide==="b"?"selected":""}>Play Black</option></select>
+        <button class="btn btn-primary" id="btn-new-match" style="padding:7px 14px">New Match</button>
+      </div>
+    </div>
+    <div class="desk">
+      <div class="board-wrap">
+        <div class="player-strip ${state.playPos.turn !== state.playOrient && !st.terminal ? "turn" : ""}">
+          <span>${state.playOrient === state.playSide ? `🤖 ${bot.name} (${bot.elo})` : `👤 You (${state.playOrient === "w" ? "Black" : "White"})`}</span>
+          <span>${state.playThinking ? "Thinking…" : ""}</span>
+        </div>
+        <div class="board-row-with-eval">
+          ${progress.evalBar ? `<div class="eval-bar">
+            <div class="eval-black" style="height:${state.playOrient === "w" ? (100 - wPct) : wPct}%"></div>
+            <div class="eval-white"></div>
+            <div class="eval-label" style="${(state.playOrient==="w" && state.playEval<0) ? "top:5px;color:#fff" : "bottom:5px;color:#241A14"}">${evalTxt}</div>
+          </div>` : ""}
+          ${renderBoardHTML({ pos: state.playPos, orient: state.playOrient, lastMove: state.playLast, arrows, threats, interactive: !state.playThinking && !st.terminal && state.playPos.turn === state.playSide })}
+        </div>
+        <div class="player-strip ${state.playPos.turn === state.playOrient && !st.terminal ? "turn" : ""}">
+          <span>${state.playOrient === state.playSide ? `👤 You (${state.playSide === "w" ? "White" : "Black"})` : `🤖 ${bot.name} (${bot.elo})`}</span>
+          <span style="font-size:12px;color:var(--umber)">${st.text}</span>
+        </div>
+      </div>
+      <div class="panel-stack">
+        ${st.terminal ? `<div class="card"><div class="serif" style="font-size:19px;font-weight:700">${st.text}</div><button class="btn btn-emerald" style="margin-top:10px;width:100%" id="btn-rematch">↺ Rematch</button></div>` : ""}
+        <div class="card">
+          <div class="coach-row">
+            <div class="coach-avatar">🎓</div>
+            <div>
+              <div style="font-weight:700;font-size:14.5px">Coach Arthur · Live Assistant</div>
+              <div style="font-size:12.5px;color:var(--umber)">${drill.goal}</div>
+            </div>
+          </div>
+          ${state.playHint ? `<div class="banner banner-ok" style="margin-top:12px"><strong>✨ ${state.playHint.title}</strong><div style="margin-top:3px">${state.playHint.desc}</div></div>` : ""}
+          <div style="display:flex;gap:8px;margin-top:12px">
+            <button class="btn btn-emerald" style="flex:1" id="btn-coach-hint" ${state.playThinking || st.terminal ? "disabled" : ""}>💡 Coach Hint</button>
+            <button class="btn" id="btn-undo" ${state.playHist.length <= 1 || state.playThinking ? "disabled" : ""}>↶ Undo</button>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button class="btn" style="flex:1;font-size:12.5px" id="btn-threats">🛡 Threats: ${state.playThreats ? "On" : "Off"}</button>
+            <button class="btn" style="font-size:12.5px" id="btn-flip">⇅ Flip</button>
+          </div>
+        </div>
+        <div class="card">
+          <div style="font-size:12px;font-weight:800;color:var(--brass);margin-bottom:8px">MOVE NOTATION (SAN)</div>
+          <div class="move-log">${rows.length ? rows.join("") : `<div style="color:var(--umber);font-size:12.5px">Make your first move on the board to record algebraic notation.</div>`}</div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderProgress() {
+  const totalWins = Object.values(progress.botWins).reduce((a, b) => a + b, 0);
+  return `<div class="container">
+    <div class="hero">
+      <div style="font-size:11px;font-weight:800;letter-spacing:1.2px;color:var(--brass-soft)">ACADEMY RANK</div>
+      <div class="serif" style="font-size:28px;font-weight:700;margin:4px 0">${rankTitle(progress.xp)}</div>
+      <div style="font-size:13.5px;color:var(--brass-soft)">${progress.xp} XP earned across lessons, puzzles, openings & AI matches.</div>
+    </div>
+    <div class="grid-4">
+      <div class="card"><div style="font-size:12px;color:var(--umber);font-weight:700">LESSONS</div><div class="serif" style="font-size:26px;font-weight:700;margin-top:4px">${progress.lessons.length}/30</div></div>
+      <div class="card"><div style="font-size:12px;color:var(--umber);font-weight:700">PUZZLES</div><div class="serif" style="font-size:26px;font-weight:700;margin-top:4px">${progress.puzzles.length}/36</div></div>
+      <div class="card"><div style="font-size:12px;color:var(--umber);font-weight:700">TACTICAL RATING</div><div class="serif" style="font-size:26px;font-weight:700;margin-top:4px">${progress.rating}</div></div>
+      <div class="card"><div style="font-size:12px;color:var(--umber);font-weight:700">AI VICTORIES</div><div class="serif" style="font-size:26px;font-weight:700;margin-top:4px">${totalWins}</div></div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="serif" style="font-size:19px;font-weight:700;margin-bottom:12px">Board Woodcraft</div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          ${Object.entries(THEMES).map(([k, t]) => `
+            <button class="lesson-card" data-theme="${k}" style="${progress.theme===k ? "background:rgba(245,233,206,0.5);border-color:var(--walnut-dark)" : ""}">
+              <div style="width:40px;height:40px;border-radius:6px;overflow:hidden;border:3px solid ${t.frame};display:grid;grid-template-columns:1fr 1fr;flex-shrink:0">
+                <div style="background:${t.light}"></div><div style="background:${t.dark}"></div><div style="background:${t.dark}"></div><div style="background:${t.light}"></div>
+              </div>
+              <div style="flex:1"><div style="font-weight:700;font-size:14.5px">${t.name}</div><div style="font-size:12px;color:var(--umber)">${t.sub}</div></div>
+              <span>${progress.theme === k ? "✓" : ""}</span>
+            </button>`).join("")}
+        </div>
+      </div>
+      <div class="card">
+        <div class="serif" style="font-size:19px;font-weight:700;margin-bottom:12px">Study Preferences</div>
+        <div style="display:flex;flex-direction:column;gap:12px;font-size:14px">
+          <label style="display:flex;justify-content:space-between;cursor:pointer"><span>Wooden Board Acoustics</span><input type="checkbox" id="chk-sound" ${progress.sound?"checked":""}/></label>
+          <label style="display:flex;justify-content:space-between;cursor:pointer"><span>Show Board Coordinates (a–h, 1–8)</span><input type="checkbox" id="chk-coords" ${progress.coords?"checked":""}/></label>
+          <label style="display:flex;justify-content:space-between;cursor:pointer"><span>Show Legal Move Dots</span><input type="checkbox" id="chk-dots" ${progress.legalDots?"checked":""}/></label>
+          <label style="display:flex;justify-content:space-between;cursor:pointer"><span>Live Evaluation Bar in Play AI</span><input type="checkbox" id="chk-eval" ${progress.evalBar?"checked":""}/></label>
+          <button class="btn" id="btn-reset-all" style="color:var(--crimson);margin-top:8px">Reset Local Progress</button>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ============================================================
+// Render & Event Delegation
+// ============================================================
+function render() {
+  applyThemeCSS();
+  const navItems = [
+    { id: "learn", icon: "📖", title: "Learn", sub: "30 Guided Lessons" },
+    { id: "puzzles", icon: "🧩", title: "Puzzles", sub: "36 Tactical Drills" },
+    { id: "openings", icon: "🧭", title: "Openings", sub: "8 Classic Lines" },
+    { id: "playAI", icon: "♟", title: "Play AI", sub: "4 AI Coaches" },
+    { id: "progress", icon: "🏅", title: "Progress", sub: "Rank & Woodcraft" }
+  ];
+  let mainHTML = "";
+  if (state.tab === "learn") mainHTML = renderLearn();
+  else if (state.tab === "puzzles") mainHTML = renderPuzzles();
+  else if (state.tab === "openings") mainHTML = renderOpenings();
+  else if (state.tab === "playAI") mainHTML = renderPlayAI();
+  else mainHTML = renderProgress();
+
+  document.getElementById("app").innerHTML = `
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon">${pieceSVG("N")}</div>
+        <div><div class="brand-title serif">ChessCraft</div><div class="brand-sub">WOODCRAFT ACADEMY</div></div>
+      </div>
+      <nav class="nav-list">
+        ${navItems.map(n => `<button class="nav-btn ${state.tab === n.id ? "active" : ""}" data-tab="${n.id}"><span class="n-ico">${n.icon}</span><span><span class="n-title">${n.title}</span><span class="n-sub">${n.sub}</span></span></button>`).join("")}
+      </nav>
+      <div class="sidebar-rank">
+        <div class="rk-name">★ ${rankTitle(progress.xp)}</div>
+        <div class="rk-meta mono"><span>${progress.lessons.length}/30 Lessons</span><span>${progress.rating} Elo</span></div>
+      </div>
+    </aside>
+    <main class="main">${mainHTML}</main>`;
+  bindEvents();
+}
+
+function getActiveBoardContext() {
+  if (state.tab === "learn" && state.activeLesson) {
+    return { pos: state.lessonPos, interactive: !state.lessonSolved, allowedSide: state.lessonPos.turn, onMove: handleLessonMove };
+  }
+  if (state.tab === "puzzles") {
+    return { pos: state.puzPos, interactive: !state.puzSolved, allowedSide: state.puz.orientation === "white" ? "w" : "b", onMove: handlePuzzleMove };
+  }
+  if (state.tab === "openings" && state.opMode === "drill") {
+    return { pos: state.opPos, interactive: !state.opDone, allowedSide: state.op.side === "white" ? "w" : "b", onMove: handleOpeningMove };
+  }
+  if (state.tab === "playAI") {
+    const st = gameStatus(state.playPos);
+    return {
+      pos: state.playPos,
+      interactive: !state.playThinking && !st.terminal && state.playPos.turn === state.playSide,
+      allowedSide: state.playSide,
+      onMove: (m) => { applyPlayMove(m); render(); if (!gameStatus(state.playPos).terminal) triggerAI(); }
+    };
+  }
+  return null;
+}
+
+function bindEvents() {
+  document.querySelectorAll("[data-tab]").forEach(el => el.onclick = () => {
+    state.tab = el.dataset.tab; state.selectedSq = null; state.pendingPromos = []; render();
+  });
+  document.querySelectorAll("[data-select-chapter]").forEach(el => el.onclick = () => { state.selectedChapter = el.dataset.selectChapter; render(); });
+  document.querySelectorAll("[data-open-lesson]").forEach(el => el.onclick = () => openLesson(el.dataset.openLesson));
+  const backBtn = document.getElementById("btn-back-curriculum") || document.getElementById("btn-back-curriculum-2");
+  if (backBtn) backBtn.onclick = () => { state.activeLesson = null; render(); };
+  const btnTglArr = document.getElementById("btn-toggle-arrows");
+  if (btnTglArr) btnTglArr.onclick = () => { state.lessonArrowsOn = !state.lessonArrowsOn; render(); };
+  const btnLHint = document.getElementById("btn-lesson-hint");
+  if (btnLHint) btnLHint.onclick = () => { state.lessonHint = true; render(); };
+  const btnRStep = document.getElementById("btn-reset-step");
+  if (btnRStep) btnRStep.onclick = () => loadLessonStep();
+  const btnNStep = document.getElementById("btn-next-step");
+  if (btnNStep) btnNStep.onclick = () => { state.lessonStep++; loadLessonStep(); };
+  const btnRestLes = document.getElementById("btn-restart-lesson");
+  if (btnRestLes) btnRestLes.onclick = () => openLesson(state.activeLesson.id);
+
+  // Puzzles
+  document.querySelectorAll("[data-puz-cat]").forEach(el => el.onclick = () => {
+    state.puzCat = el.dataset.puzCat;
+    const list = state.puzCat === "all" ? CURRICULUM.puzzles : CURRICULUM.puzzles.filter(p => p.category === state.puzCat);
+    if (list.length) loadPuzzle(list.find(p => !progress.puzzles.includes(p.id)) || list[0]);
+  });
+  document.querySelectorAll("[data-pick-puz]").forEach(el => el.onclick = () => {
+    const p = CURRICULUM.puzzles.find(x => x.id === el.dataset.pickPuz);
+    if (p) loadPuzzle(p);
+  });
+  const btnDaily = document.getElementById("btn-daily-puzzle");
+  if (btnDaily) btnDaily.onclick = () => {
+    const day = Math.floor(Date.now() / 86400000);
+    loadPuzzle(CURRICULUM.puzzles[day % CURRICULUM.puzzles.length]);
+  };
+  const btnPHint = document.getElementById("btn-puz-hint");
+  if (btnPHint) btnPHint.onclick = () => { state.puzHintStage = Math.min(2, state.puzHintStage + 1); state.puzUsedHint = true; render(); };
+  const btnPRetry = document.getElementById("btn-retry-puz");
+  if (btnPRetry) btnPRetry.onclick = () => loadPuzzle(state.puz);
+  const btnPNext = document.getElementById("btn-next-puz");
+  if (btnPNext) btnPNext.onclick = () => {
+    const list = state.puzCat === "all" ? CURRICULUM.puzzles : CURRICULUM.puzzles.filter(p => p.category === state.puzCat);
+    const idx = list.findIndex(p => p.id === state.puz.id);
+    loadPuzzle(list[(idx + 1) % list.length]);
+  };
+
+  // Openings
+  document.querySelectorAll("[data-op-mode]").forEach(el => el.onclick = () => { state.opMode = el.dataset.opMode; resetOpening(); });
+  document.querySelectorAll("[data-pick-op]").forEach(el => el.onclick = () => {
+    const o = CURRICULUM.openings.find(x => x.id === el.dataset.pickOp);
+    if (o) { state.op = o; resetOpening(); }
+  });
+  document.querySelectorAll("[data-op-ply]").forEach(el => el.onclick = () => { if (state.opMode === "study") jumpOpeningPly(parseInt(el.dataset.opPly, 10)); });
+  const btnOpStart = document.getElementById("btn-op-start"); if (btnOpStart) btnOpStart.onclick = () => jumpOpeningPly(0);
+  const btnOpPrev = document.getElementById("btn-op-prev"); if (btnOpPrev) btnOpPrev.onclick = () => jumpOpeningPly(state.opPly - 1);
+  const btnOpNext = document.getElementById("btn-op-next"); if (btnOpNext) btnOpNext.onclick = () => {
+    if (state.opPly < state.op.verifiedSteps.length) jumpOpeningPly(state.opPly + 1);
+    else { state.opMode = "drill"; resetOpening(); }
+  };
+  const btnOpHint = document.getElementById("btn-op-hint"); if (btnOpHint) btnOpHint.onclick = () => { state.opHint = true; render(); };
+  const btnOpRest = document.getElementById("btn-op-restart"); if (btnOpRest) btnOpRest.onclick = () => resetOpening();
+
+  // Play AI
+  const selBot = document.getElementById("sel-bot"); if (selBot) selBot.onchange = e => { state.playBot = e.target.value; };
+  const selDrill = document.getElementById("sel-drill"); if (selDrill) selDrill.onchange = e => { state.playDrill = e.target.value; };
+  const selSide = document.getElementById("sel-side"); if (selSide) selSide.onchange = e => { state.playSide = e.target.value; };
+  const btnNew = document.getElementById("btn-new-match"); if (btnNew) btnNew.onclick = () => startPlayMatch();
+  const btnRem = document.getElementById("btn-rematch"); if (btnRem) btnRem.onclick = () => startPlayMatch();
+  const btnCHint = document.getElementById("btn-coach-hint");
+  if (btnCHint) btnCHint.onclick = () => { state.playHint = makeCoachHint(state.playPos); render(); };
+  const btnUndo = document.getElementById("btn-undo");
+  if (btnUndo) btnUndo.onclick = () => {
+    const pops = (state.playPos.turn === state.playSide && state.playHist.length >= 3) ? 2 : 1;
+    for (let i = 0; i < pops && state.playHist.length > 1; i++) { state.playHist.pop(); state.playMoves.pop(); }
+    state.playPos = state.playHist[state.playHist.length - 1];
+    state.playLast = state.playMoves.length ? state.playMoves[state.playMoves.length - 1].m : null;
+    state.playEval = evaluate(state.playPos); state.playHint = null; render();
+  };
+  const btnThr = document.getElementById("btn-threats"); if (btnThr) btnThr.onclick = () => { state.playThreats = !state.playThreats; render(); };
+  const btnFlp = document.getElementById("btn-flip"); if (btnFlp) btnFlp.onclick = () => { state.playOrient = state.playOrient === "w" ? "b" : "w"; render(); };
+
+  // Progress settings
+  document.querySelectorAll("[data-theme]").forEach(el => el.onclick = () => { progress.theme = el.dataset.theme; saveProgress(); render(); });
+  const bindChk = (id, key) => { const el = document.getElementById(id); if (el) el.onchange = e => { progress[key] = e.target.checked; saveProgress(); render(); }; };
+  bindChk("chk-sound", "sound"); bindChk("chk-coords", "coords"); bindChk("chk-dots", "legalDots"); bindChk("chk-eval", "evalBar");
+  const btnResetAll = document.getElementById("btn-reset-all");
+  if (btnResetAll) btnResetAll.onclick = () => {
+    progress = { lessons: [], puzzles: [], openings: [], botWins: {}, rating: 800, streak: 0, bestStreak: 0, xp: 0, theme: progress.theme, sound: progress.sound, coords: true, legalDots: true, evalBar: true };
+    saveProgress(); render();
+  };
+
+  // Board clicks & promotion
+  const ctx = getActiveBoardContext();
+  if (ctx && ctx.interactive) {
+    document.querySelectorAll("[data-promo]").forEach(el => el.onclick = () => {
+      const m = state.pendingPromos.find(x => x.promo === el.dataset.promo);
+      state.pendingPromos = []; state.selectedSq = null;
+      if (m) ctx.onMove(m);
+    });
+    document.querySelectorAll(".sq[data-sq]").forEach(el => el.onclick = () => {
+      if (state.pendingPromos.length) return;
+      const sq = parseInt(el.dataset.sq, 10);
+      if (state.selectedSq !== null) {
+        if (state.selectedSq === sq) { state.selectedSq = null; render(); return; }
+        const matches = legalMoves(ctx.pos, state.selectedSq).filter(m => m.to === sq);
+        if (matches.length) {
+          if (matches.length > 1 && matches[0].promo) { state.pendingPromos = matches; render(); }
+          else { state.selectedSq = null; ctx.onMove(matches[0]); }
+          return;
+        }
+      }
+      const pc = ctx.pos.board[sq];
+      if (pc && colorOf(pc) === ctx.pos.turn && (!ctx.allowedSide || colorOf(pc) === ctx.allowedSide)) {
+        state.selectedSq = sq;
+      } else {
+        state.selectedSq = null;
+      }
+      render();
+    });
+  }
+}
+
+render();
+</script>
+</body>
+</html>
