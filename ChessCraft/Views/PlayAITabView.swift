@@ -219,161 +219,174 @@ public struct PlayAITabView: View {
         )
     }
 
+    private struct MovePairRow: Identifiable {
+        let moveNumber: Int
+        let whiteSAN: String
+        let blackSAN: String
+        var id: Int { moveNumber }
+    }
+
+    private var pairedMoveRows: [MovePairRow] {
+        stride(from: 0, to: moveRecords.count, by: 2).map { idx in
+            MovePairRow(
+                moveNumber: idx / 2 + 1,
+                whiteSAN: moveRecords[idx].san,
+                blackSAN: idx + 1 < moveRecords.count ? moveRecords[idx + 1].san : ""
+            )
+        }
+    }
+
     private var rightStudioPanel: some View {
         VStack(alignment: .leading, spacing: 14) {
-            // Game Over Banner if finished
             if gameStatus.isTerminal {
                 gameOverCard
             }
+            coachAssistantCard
+            moveHistoryCard
+        }
+    }
 
-            // Coach Arthur Live Assistant Card
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 10) {
-                    CoachAvatarBadge(size: 38)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Coach Arthur · Live Assistant")
-                            .font(.subheadline.weight(.bold))
-                            .foregroundColor(AcademyTheme.espressoInk)
-                        Text(selectedDrill.id == "standard" ? "Tap Coach Hint anytime for the best move & why." : selectedDrill.goalDescription)
-                            .font(.caption)
-                            .foregroundColor(AcademyTheme.umberSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-
-                if let hint = coachHint {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Label(hint.headline, systemImage: "sparkles")
-                            .font(.subheadline.weight(.bold))
-                            .foregroundColor(AcademyTheme.coachEmerald)
-                        Text(hint.explanation)
-                            .font(.subheadline)
-                            .foregroundColor(AcademyTheme.espressoInk)
-                    }
-                    .padding(12)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(AcademyTheme.coachEmeraldSoft)
-                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                } else if let fb = moveFeedback {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Label(fb.quality.rawValue, systemImage: fb.quality == .blunder ? "exclamationmark.triangle.fill" : "info.circle.fill")
-                            .font(.subheadline.weight(.bold))
-                            .foregroundColor(fb.quality == .blunder ? AcademyTheme.dangerCrimson : AcademyTheme.walnutMedium)
-                        Text(fb.message)
-                            .font(.subheadline)
-                            .foregroundColor(AcademyTheme.espressoInk)
-                    }
-                    .padding(12)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(fb.quality == .blunder ? AcademyTheme.dangerSoft : AcademyTheme.brassSoft.opacity(0.65))
-                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                }
-
-                // Quick action buttons
-                HStack(spacing: 10) {
-                    Button {
-                        requestCoachHint()
-                    } label: {
-                        Label("Coach Hint", systemImage: "lightbulb.fill")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(PrimaryWoodButtonStyle(tint: AcademyTheme.coachEmerald))
-                    .disabled(isAIThinking || gameStatus.isTerminal || position.activeColor != playerColor)
-
-                    Button {
-                        undoLastTurn()
-                    } label: {
-                        Label("Undo", systemImage: "arrow.uturn.backward")
-                    }
-                    .buttonStyle(SecondaryParchmentButtonStyle())
-                    .disabled(historyPositions.count <= 1 || isAIThinking)
-                }
-
-                HStack(spacing: 10) {
-                    Button {
-                        showThreatWarnings.toggle()
-                    } label: {
-                        Label(
-                            showThreatWarnings ? "Threats On" : "Threats Off",
-                            systemImage: showThreatWarnings ? "exclamationmark.shield.fill" : "exclamationmark.shield"
-                        )
-                        .font(.caption.weight(.semibold))
-                        .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(SecondaryParchmentButtonStyle())
-
-                    Button {
-                        boardOrientation = boardOrientation.opposite
-                    } label: {
-                        Label("Flip", systemImage: "arrow.up.arrow.down")
-                            .font(.caption.weight(.semibold))
-                    }
-                    .buttonStyle(SecondaryParchmentButtonStyle())
-
-                    Button {
-                        startMatch(bot: selectedBot, side: playerColor, drill: selectedDrill)
-                    } label: {
-                        Image(systemName: "arrow.counterclockwise")
-                    }
-                    .buttonStyle(SecondaryParchmentButtonStyle())
-                }
-            }
-            .academyCard()
-
-            // Move History Table (SAN)
-            VStack(alignment: .leading, spacing: 10) {
-                HStack {
-                    Label("Move Notation (SAN)", systemImage: "list.number")
-                        .font(.caption.weight(.bold))
-                        .foregroundColor(AcademyTheme.brassGold)
-                    Spacer()
-                    Text("\(moveRecords.count) plies")
-                        .font(.caption2.monospaced())
-                        .foregroundColor(AcademyTheme.umberSecondary)
-                }
-
-                if moveRecords.isEmpty {
-                    Text("Make your opening move on the board to begin recording algebraic notation.")
+    private var coachAssistantCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 10) {
+                CoachAvatarBadge(size: 38)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Coach Arthur · Live Assistant")
+                        .font(.subheadline.weight(.bold))
+                        .foregroundColor(AcademyTheme.espressoInk)
+                    Text(selectedDrill.id == "standard" ? "Tap Coach Hint anytime for the best move & why." : selectedDrill.goalDescription)
                         .font(.caption)
                         .foregroundColor(AcademyTheme.umberSecondary)
-                        .padding(.vertical, 8)
-                } else {
-                    let paired = stride(from: 0, to: moveRecords.count, by: 2).map { idx in
-                        (
-                            moveNumber: idx / 2 + 1,
-                            white: moveRecords[idx],
-                            black: idx + 1 < moveRecords.count ? moveRecords[idx + 1] : nil
-                        )
-                    }
-                    ScrollView {
-                        LazyVStack(spacing: 4) {
-                            ForEach(paired, id: \.moveNumber) { row in
-                                HStack {
-                                    Text("\(row.moveNumber).")
-                                        .font(.caption.monospaced())
-                                        .foregroundColor(AcademyTheme.umberSecondary)
-                                        .frame(width: 32, alignment: .leading)
-                                    Text(row.white.san)
-                                        .font(.subheadline.monospaced().weight(.semibold))
-                                        .foregroundColor(AcademyTheme.espressoInk)
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                    Text(row.black?.san ?? "")
-                                        .font(.subheadline.monospaced().weight(.semibold))
-                                        .foregroundColor(AcademyTheme.espressoInk)
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                }
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 5)
-                                .background(row.moveNumber % 2 == 0 ? AcademyTheme.cardElevated : Color.clear)
-                                .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-                            }
-                        }
-                    }
-                    .frame(maxHeight: 190)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .academyCard(padding: 14, cornerRadius: 16)
+
+            if let hint = coachHint {
+                VStack(alignment: .leading, spacing: 4) {
+                    Label(hint.headline, systemImage: "sparkles")
+                        .font(.subheadline.weight(.bold))
+                        .foregroundColor(AcademyTheme.coachEmerald)
+                    Text(hint.explanation)
+                        .font(.subheadline)
+                        .foregroundColor(AcademyTheme.espressoInk)
+                }
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(AcademyTheme.coachEmeraldSoft)
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            } else if let fb = moveFeedback {
+                let isBlunder = fb.quality == .blunder
+                VStack(alignment: .leading, spacing: 6) {
+                    Label(fb.quality.rawValue, systemImage: isBlunder ? "exclamationmark.triangle.fill" : "info.circle.fill")
+                        .font(.subheadline.weight(.bold))
+                        .foregroundColor(isBlunder ? AcademyTheme.dangerCrimson : AcademyTheme.walnutMedium)
+                    Text(fb.message)
+                        .font(.subheadline)
+                        .foregroundColor(AcademyTheme.espressoInk)
+                }
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(isBlunder ? AcademyTheme.dangerSoft : AcademyTheme.brassSoft.opacity(0.65))
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            }
+
+            HStack(spacing: 10) {
+                Button {
+                    requestCoachHint()
+                } label: {
+                    Label("Coach Hint", systemImage: "lightbulb.fill")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(PrimaryWoodButtonStyle(tint: AcademyTheme.coachEmerald))
+                .disabled(isAIThinking || gameStatus.isTerminal || position.activeColor != playerColor)
+
+                Button {
+                    undoLastTurn()
+                } label: {
+                    Label("Undo", systemImage: "arrow.uturn.backward")
+                }
+                .buttonStyle(SecondaryParchmentButtonStyle())
+                .disabled(historyPositions.count <= 1 || isAIThinking)
+            }
+
+            HStack(spacing: 10) {
+                Button {
+                    showThreatWarnings.toggle()
+                } label: {
+                    Label(
+                        showThreatWarnings ? "Threats On" : "Threats Off",
+                        systemImage: showThreatWarnings ? "exclamationmark.shield.fill" : "exclamationmark.shield"
+                    )
+                    .font(.caption.weight(.semibold))
+                    .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(SecondaryParchmentButtonStyle())
+
+                Button {
+                    boardOrientation = boardOrientation.opposite
+                } label: {
+                    Label("Flip", systemImage: "arrow.up.arrow.down")
+                        .font(.caption.weight(.semibold))
+                }
+                .buttonStyle(SecondaryParchmentButtonStyle())
+
+                Button {
+                    startMatch(bot: selectedBot, side: playerColor, drill: selectedDrill)
+                } label: {
+                    Image(systemName: "arrow.counterclockwise")
+                }
+                .buttonStyle(SecondaryParchmentButtonStyle())
+            }
         }
+        .academyCard()
+    }
+
+    private var moveHistoryCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Label("Move Notation (SAN)", systemImage: "list.number")
+                    .font(.caption.weight(.bold))
+                    .foregroundColor(AcademyTheme.brassGold)
+                Spacer()
+                Text("\(moveRecords.count) plies")
+                    .font(.caption2.monospaced())
+                    .foregroundColor(AcademyTheme.umberSecondary)
+            }
+
+            if moveRecords.isEmpty {
+                Text("Make your opening move on the board to begin recording algebraic notation.")
+                    .font(.caption)
+                    .foregroundColor(AcademyTheme.umberSecondary)
+                    .padding(.vertical, 8)
+            } else {
+                ScrollView {
+                    LazyVStack(spacing: 4) {
+                        ForEach(pairedMoveRows) { row in
+                            HStack {
+                                Text("\(row.moveNumber).")
+                                    .font(.caption.monospaced())
+                                    .foregroundColor(AcademyTheme.umberSecondary)
+                                    .frame(width: 32, alignment: .leading)
+                                Text(row.whiteSAN)
+                                    .font(.subheadline.monospaced().weight(.semibold))
+                                    .foregroundColor(AcademyTheme.espressoInk)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                Text(row.blackSAN)
+                                    .font(.subheadline.monospaced().weight(.semibold))
+                                    .foregroundColor(AcademyTheme.espressoInk)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 5)
+                            .background(row.moveNumber % 2 == 0 ? AcademyTheme.cardElevated : Color.clear)
+                            .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                        }
+                    }
+                }
+                .frame(maxHeight: 190)
+            }
+        }
+        .academyCard(padding: 14, cornerRadius: 16)
     }
 
     private var gameOverCard: some View {
