@@ -24,7 +24,7 @@ env:
 jobs:
   build-and-upload:
     name: Archive, Cloud-Sign & Upload to TestFlight
-    runs-on: macos-26
+    runs-on: macos-15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
